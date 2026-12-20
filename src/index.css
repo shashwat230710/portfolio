@@ -1,24 +1,31 @@
 @import "tailwindcss";
 
 @theme {
+  --font-editorial: "Anton", Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif;
   --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-canvas: #09090B;
-  --color-surface: #121216;
-  --color-surface-hover: #17171D;
-  --color-accent: #3B82F6;
-  --color-accent-soft: #60A5FA;
+  --color-canvas: #0F0F12;
+  --color-panel: #121215;
+  --color-surface: #16161A;
+  --color-border-subtle: #26262B;
+  --color-light-surface: #F4F4F5;
+  --color-light-muted: #E8E8EC;
+  --color-ink-light: #F4F4F5;
+  --color-ink-muted: #A1A1AA;
+  --color-ink-dark: #111114;
+  --color-ink-dark-muted: #52525B;
+  --color-amber-rim: #F59E0B;
 }
 
 @layer base {
   html {
-    background-color: #09090b;
+    background-color: #0f0f12;
     color: #f4f4f5;
     font-family: var(--font-sans);
     scroll-behavior: smooth;
-    scroll-padding-top: 5.5rem;
+    scroll-padding-top: 2.5rem;
     color-scheme: dark;
   }
 
@@ -38,54 +45,316 @@
   }
 
   :focus-visible {
-    outline: 2px solid #60a5fa;
+    outline: 2px solid #f59e0b;
     outline-offset: 2px;
   }
 }
 
-/* Interactive cursor-reactive card spotlight (compositor-friendly opacity fade) */
+.font-editorial {
+  font-family: var(--font-editorial);
+}
+
+/* ============================================================================
+   GPU-COMPOSITED LIVE MOTION SYSTEM (transform & opacity ONLY -> locked 60fps)
+   ============================================================================ */
+
+/* Compositor-only editorial spotlight container */
 .spotlight-surface {
   position: relative;
+  transform-style: preserve-3d;
 }
 
-.spotlight-surface::before {
-  content: "";
+.spotlight-glow {
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
+  top: 0;
+  left: 0;
+  width: 460px;
+  height: 460px;
+  border-radius: 9999px;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
-  background: radial-gradient(
-    460px circle at var(--spot-x, 50%) var(--spot-y, 50%),
-    rgba(59, 130, 246, 0.13),
-    transparent 65%
-  );
   z-index: 1;
+  background: radial-gradient(
+    circle,
+    rgba(245, 158, 11, 0.13) 0%,
+    rgba(245, 158, 11, 0.04) 36%,
+    transparent 68%
+  );
+  transform: translate3d(-999px, -999px, 0);
+  transition: opacity 180ms ease-out;
+  will-change: transform, opacity;
 }
 
-.spotlight-surface:hover::before {
+.spotlight-surface:hover .spotlight-glow {
   opacity: 1;
 }
 
-/* Machined dark glass top specular rim */
-.specular-rim {
-  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+/* Constant living hairline light beam gliding along card top borders */
+@keyframes border-beam-sweep {
+  0% {
+    transform: translate3d(-120%, 0, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.9;
+  }
+  50% {
+    opacity: 0.95;
+  }
+  88% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate3d(260%, 0, 0);
+    opacity: 0;
+  }
 }
 
-.specular-rim:hover {
-  box-shadow:
-    inset 0 1px 0 0 rgba(96, 165, 250, 0.28),
-    0 16px 40px -24px rgba(37, 99, 235, 0.35);
+.card-border-beam {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 42%;
+  height: 1px;
+  pointer-events: none;
+  z-index: 20;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(245, 158, 11, 0.15) 22%,
+    rgba(251, 191, 36, 0.85) 50%,
+    rgba(255, 255, 255, 0.7) 58%,
+    rgba(245, 158, 11, 0.15) 78%,
+    transparent 100%
+  );
+  animation: border-beam-sweep var(--beam-duration, 7.5s) cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation-delay: var(--beam-delay, 0s);
+  will-change: transform, opacity;
 }
 
-/* Subtle architectural hero grid mask */
-.hero-dot-grid {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.085) 1px, transparent 1px);
-  background-size: 28px 28px;
+/* Constant warm ambient breathing aura (Hero & Footer horizon) */
+@keyframes aura-breathe {
+  0%,
+  100% {
+    transform: scale(0.95) translate3d(0, 0, 0);
+    opacity: 0.76;
+  }
+  50% {
+    transform: scale(1.08) translate3d(0, -6px, 0);
+    opacity: 1;
+  }
 }
 
-/* Smooth infinite editorial marquee */
+.animate-aura-breathe {
+  animation: aura-breathe 6.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* Subtle continuous portrait float */
+@keyframes gentle-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+.animate-gentle-float {
+  animation: gentle-float 5.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Periodic diagonal light glint on primary editorial CTA pills */
+@keyframes cta-glint {
+  0%,
+  68% {
+    transform: translate3d(-150%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+  74% {
+    opacity: 0.55;
+  }
+  92% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate3d(280%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.cta-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.cta-shimmer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 40%;
+  height: 100%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.42),
+    transparent
+  );
+  animation: cta-glint 5.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* ============================================================================
+   CONSTANTLY LIVE PROJECT SCHEMATIC ANIMATIONS (100% GPU compositor-only)
+   ============================================================================ */
+
+/* Horizontal scanline sweep across schematic frames */
+@keyframes schematic-scan {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.7;
+  }
+  88% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translate3d(420%, 0, 0);
+    opacity: 0;
+  }
+}
+
+.animate-schematic-scan {
+  animation: schematic-scan 6s linear infinite;
+  will-change: transform, opacity;
+}
+
+/* Beacon-AI: live signal packet traveling along horizontal pipeline */
+@keyframes packet-travel-x {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.75);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+    transform: translate3d(12%, 0, 0) scale(1);
+  }
+  85% {
+    opacity: 1;
+    transform: translate3d(88%, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(100%, 0, 0) scale(0.75);
+    opacity: 0;
+  }
+}
+
+.animate-packet-x {
+  animation: packet-travel-x var(--packet-dur, 2.4s) cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  animation-delay: var(--packet-delay, 0s);
+  will-change: transform, opacity;
+}
+
+/* Expanding sonar / telemetry pulse ring (transform + opacity only) */
+@keyframes sonar-ring {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.85;
+  }
+  75% {
+    transform: scale(2.3);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.3);
+    opacity: 0;
+  }
+}
+
+.animate-sonar-ring {
+  animation: sonar-ring var(--sonar-dur, 2.4s) cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  animation-delay: var(--sonar-delay, 0s);
+  will-change: transform, opacity;
+}
+
+/* Sequential route node cascade pulse (ARGOS polar waypoints) */
+@keyframes waypoint-cascade {
+  0%,
+  100% {
+    transform: scale(0.85);
+    opacity: 0.25;
+  }
+  28% {
+    transform: scale(1.65);
+    opacity: 0.95;
+  }
+  56% {
+    transform: scale(0.85);
+    opacity: 0.25;
+  }
+}
+
+.animate-waypoint-cascade {
+  animation: waypoint-cascade 2.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* Rift-Mart vertical subtle retro CRT scan bar */
+@keyframes crt-scan-y {
+  0% {
+    transform: translate3d(0, -100%, 0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.45;
+  }
+  85% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate3d(0, 620%, 0);
+    opacity: 0;
+  }
+}
+
+.animate-crt-scan {
+  animation: crt-scan-y 5.2s linear infinite;
+  will-change: transform, opacity;
+}
+
+/* Editorial underline reveal on links */
+.editorial-underline {
+  position: relative;
+}
+
+.editorial-underline::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 100%;
+  height: 1px;
+  background-color: currentColor;
+  transform: scaleX(0.35);
+  transform-origin: left center;
+  opacity: 0.55;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease;
+}
+
+.editorial-underline:hover::after {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+/* Continuous horizontal marquee tracks (single GPU-composited layer) */
 @keyframes marquee-scroll {
   0% {
     transform: translate3d(0, 0, 0);
@@ -98,46 +367,28 @@
 .animate-marquee {
   display: flex;
   width: max-content;
-  animation: marquee-scroll 38s linear infinite;
+  animation: marquee-scroll 40s linear infinite;
   will-change: transform;
+  backface-visibility: hidden;
 }
 
-.animate-marquee.marquee-reverse {
+.animate-marquee-fast {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 30s linear infinite;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.animate-marquee.marquee-reverse,
+.animate-marquee-fast.marquee-reverse {
   animation-direction: reverse;
 }
 
-.marquee-group:hover .animate-marquee {
+.marquee-group:hover .animate-marquee,
+.marquee-group:hover .animate-marquee-fast,
+.marquee-paused {
   animation-play-state: paused;
-}
-
-/* Live SVG signal stream animations */
-@keyframes flow-dash {
-  to {
-    stroke-dashoffset: -28;
-  }
-}
-
-.svg-flow-line {
-  stroke-dasharray: 5 9;
-  animation: flow-dash 1.8s linear infinite;
-}
-
-.group:hover .svg-flow-line {
-  animation-duration: 0.9s;
-}
-
-@keyframes hex-breathe {
-  0%,
-  100% {
-    opacity: 0.35;
-  }
-  50% {
-    opacity: 0.95;
-  }
-}
-
-.svg-hex-pulse {
-  animation: hex-breathe 3.6s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -145,8 +396,16 @@
     scroll-behavior: auto;
   }
   .animate-marquee,
-  .svg-flow-line,
-  .svg-hex-pulse {
+  .animate-marquee-fast,
+  .card-border-beam,
+  .animate-aura-breathe,
+  .animate-gentle-float,
+  .cta-shimmer::after,
+  .animate-schematic-scan,
+  .animate-packet-x,
+  .animate-sonar-ring,
+  .animate-waypoint-cascade,
+  .animate-crt-scan {
     animation: none;
   }
 }

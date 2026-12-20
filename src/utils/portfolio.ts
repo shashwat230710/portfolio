@@ -1,4 +1,17 @@
-import type { ProjectItem, SkillGroup } from '../data';
+import type { ProjectCategory, ProjectItem, SkillGroup } from '../data';
+
+/**
+ * Filters projects by category ('all' returns every project).
+ */
+export function filterProjectsByCategory(
+  projects: ProjectItem[],
+  activeCategory: 'all' | ProjectCategory,
+): ProjectItem[] {
+  if (!activeCategory || activeCategory === 'all') {
+    return projects;
+  }
+  return projects.filter((project) => project.category === activeCategory);
+}
 
 /**
  * Filters skill groups by domain id, returning all groups when 'all' is selected.
@@ -82,11 +95,11 @@ export interface ParsedMetric {
 }
 
 /**
- * Parses a display metric string (e.g. "100%", "500+", "5-Star", "7.5 / 10")
+ * Parses a display metric string (e.g. "93.4%", "0.73 ms", "0.965 F1", "500+")
  * into its leading numeric target and surrounding prefix/suffix for count-up animation.
  */
 export function parseAnimatedMetric(raw: string): ParsedMetric | null {
-  if (/\b[23]D\b/i.test(raw)) {
+  if (/\b[23]D\b/i.test(raw) || /\bY2K\b/i.test(raw)) {
     return null;
   }
   const match = raw.match(/^([^0-9]*)(\d+(?:\.\d+)?)(.*)$/);
@@ -121,56 +134,67 @@ export function getSkillConnections(skill: string): SkillConnection[] {
   const normalized = skill.toLowerCase();
   const matches: SkillConnection[] = [];
 
-  if (normalized.includes('flask') || normalized.includes('docker') || normalized.includes('scikit')) {
-    matches.push({ label: 'Beacon-AI (100% Holdout Accuracy)', sectionHref: '#projects', kind: 'Project' });
+  if (normalized === 'pytorch') {
+    matches.push({ label: 'ARGOS (Attention U-Net + ConvGRU & ResNet-34)', sectionHref: '#work', kind: 'Project' });
+    matches.push({ label: 'Krish Naik DL & GenAI Certificates', sectionHref: '#about', kind: 'Achievement' });
+  }
+  if (normalized === 'tensorflow') {
+    matches.push({ label: 'End-to-End Deep Learning & AI Applications', sectionHref: '#top', kind: 'Core Focus' });
+    matches.push({ label: 'Krish Naik DS, ML & DL Certificates', sectionHref: '#about', kind: 'Achievement' });
+  }
+  if (normalized.includes('doubleml')) {
+    matches.push({ label: 'Infotact Solutions (EconoCausal Dynamic Pricing)', sectionHref: '#experience', kind: 'Experience' });
+  }
+  if (normalized.includes('scikit')) {
+    matches.push({ label: 'Infotact Solutions (Reproducible ML Pipelines)', sectionHref: '#experience', kind: 'Experience' });
+    matches.push({ label: 'Beacon-AI (TF-IDF/Stylometric Ensemble · 93.4%)', sectionHref: '#work', kind: 'Project' });
   }
   if (normalized.includes('rest api')) {
-    matches.push({ label: 'Beacon-AI (14 REST Endpoints)', sectionHref: '#projects', kind: 'Project' });
-    matches.push({ label: 'ARGOS (15 REST Endpoints)', sectionHref: '#projects', kind: 'Project' });
+    matches.push({ label: 'ARGOS Polar Routing REST API (p95 284 ms)', sectionHref: '#work', kind: 'Project' });
+    matches.push({ label: 'Beacon-AI Live RSS & Forensics Backend', sectionHref: '#work', kind: 'Project' });
   }
   if (normalized.includes('python')) {
-    matches.push({ label: 'Beacon-AI & ARGOS ML Backends', sectionHref: '#projects', kind: 'Project' });
-    matches.push({ label: 'Infotact Solution (DML & Forecasting)', sectionHref: '#experience', kind: 'Experience' });
-    matches.push({ label: 'HackerRank 5-Star Python Badge', sectionHref: '#education', kind: 'Achievement' });
+    matches.push({ label: 'ARGOS (PyTorch, ONNX, LightGBM & Routing)', sectionHref: '#work', kind: 'Project' });
+    matches.push({ label: 'Infotact Solutions (DoubleML & TerraSpectra)', sectionHref: '#experience', kind: 'Experience' });
+    matches.push({ label: 'HackerRank 5-Star Python Badge', sectionHref: '#about', kind: 'Achievement' });
   }
   if (normalized === 'c++') {
-    matches.push({ label: 'HackerRank 5-Star C++ Badge', sectionHref: '#education', kind: 'Achievement' });
-    matches.push({ label: 'LeetCode 500+ DSA Problems', sectionHref: '#education', kind: 'Achievement' });
+    matches.push({ label: 'HackerRank 5-Star C++ Badge', sectionHref: '#about', kind: 'Achievement' });
+    matches.push({ label: 'LeetCode 500+ DSA Problems', sectionHref: '#about', kind: 'Achievement' });
   }
   if (
     normalized.includes('langchain') ||
     normalized.includes('rag') ||
+    normalized === 'llms' ||
     normalized.includes('hugging face') ||
-    normalized.includes('embeddings') ||
-    normalized.includes('nlp') ||
-    normalized.includes('nltk')
+    normalized.includes('vector search') ||
+    normalized.includes('chromadb') ||
+    normalized === 'nlp' ||
+    normalized === 'nltk' ||
+    normalized === 'spacy'
   ) {
-    matches.push({ label: 'NPTEL Gen AI & Krish Naik LangChain Certs', sectionHref: '#education', kind: 'Achievement' });
-    matches.push({ label: 'Document Q&A & GenAI Applications', sectionHref: '#top', kind: 'Core Focus' });
+    matches.push({ label: 'NPTEL Gen AI (2025) & Krish Naik LangChain Certs', sectionHref: '#about', kind: 'Achievement' });
+    matches.push({ label: 'RAG, Embeddings & GenAI Applications', sectionHref: '#top', kind: 'Core Focus' });
   }
-  if (
-    normalized.includes('tensorflow') ||
-    normalized.includes('pandas') ||
-    normalized.includes('numpy')
-  ) {
-    matches.push({ label: 'Infotact Solution (EconoCausal & TerraSpectra)', sectionHref: '#experience', kind: 'Experience' });
-    matches.push({ label: 'Krish Naik DS, ML & DL Certificates', sectionHref: '#education', kind: 'Achievement' });
+  if (normalized.includes('pandas') || normalized.includes('numpy')) {
+    matches.push({ label: 'Infotact Solutions (Feature Engineering & Eval)', sectionHref: '#experience', kind: 'Experience' });
+    matches.push({ label: 'ARGOS & Beacon-AI Data Pipelines', sectionHref: '#work', kind: 'Project' });
   }
-  if (normalized.includes('fastapi')) {
-    matches.push({ label: 'End-to-End AI & REST API Applications', sectionHref: '#top', kind: 'Core Focus' });
+  if (normalized.includes('fastapi') || normalized.includes('flask')) {
+    matches.push({ label: 'End-to-End AI & REST API Services', sectionHref: '#work', kind: 'Core Focus' });
   }
   if (normalized.includes('javascript') || normalized.includes('react') || normalized.includes('node')) {
-    matches.push({ label: 'Beacon-AI & ARGOS Full-Stack Interfaces', sectionHref: '#projects', kind: 'Project' });
-    matches.push({ label: 'Rift Hackathon (Rift-Mart)', sectionHref: '#education', kind: 'Achievement' });
+    matches.push({ label: 'Beacon-AI (TypeScript & Web Audio DSP)', sectionHref: '#work', kind: 'Project' });
+    matches.push({ label: 'Rift Hackathon (Rift-Mart Y2K AI Flow)', sectionHref: '#work', kind: 'Achievement' });
   }
-  if (normalized.includes('git') || normalized.includes('vs code') || normalized.includes('pycharm')) {
-    matches.push({ label: 'Beacon-AI, ARGOS & Rift-Mart Repositories', sectionHref: '#projects', kind: 'Project' });
+  if (normalized.includes('docker') || normalized.includes('git')) {
+    matches.push({ label: 'Beacon-AI, ARGOS & Rift-Mart Repositories', sectionHref: '#work', kind: 'Project' });
   }
   if (normalized.includes('sql') || normalized.includes('mongo') || normalized.includes('firebase')) {
-    matches.push({ label: 'Full-Stack Data Persistence Layer', sectionHref: '#skills', kind: 'Core Focus' });
+    matches.push({ label: 'Full-Stack Data Persistence Layer', sectionHref: '#expertise', kind: 'Core Focus' });
   }
   if (normalized === 'c' || normalized === 'java') {
-    matches.push({ label: 'B.Tech. CSE & 500+ LeetCode DSA', sectionHref: '#education', kind: 'Achievement' });
+    matches.push({ label: 'B.Tech. CSE & 500+ LeetCode DSA', sectionHref: '#about', kind: 'Achievement' });
   }
 
   return matches;
@@ -193,5 +217,3 @@ export function filterPaletteCommands<T extends PaletteCommand>(commands: T[], q
       cmd.keywords.toLowerCase().includes(q),
   );
 }
-
-

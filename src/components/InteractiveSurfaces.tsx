@@ -1,118 +1,250 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type MouseEvent,
-  type ReactNode,
-} from 'react';
-import {
-  motion,
-  useInView,
-  useMotionValue,
-  useReducedMotion,
-  useScroll,
-  useSpring,
-  useVelocity,
-} from 'framer-motion';
-import { parseAnimatedMetric } from '../utils/portfolio';
-import { CINEMATIC_EASE } from './MotionPrimitives';
+import { useEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { useReducedMotion } from 'framer-motion';
+
+interface SpotlightCardProps {
+  children: ReactNode;
+  className?: string;
+  /** Enables subtle GPU 3D perspective tilt on desktop pointer hover */
+  enableTilt?: boolean;
+  /** Staggered delay (seconds) for the constant ambient top-border light sweep */
+  beamDelay?: number;
+  /** Duration (seconds) for the ambient top-border light sweep */
+  beamDuration?: number;
+}
+
+const SPOTLIGHT_HALF_SIZE = 230;
 
 /**
- * Sleek 2px gradient scroll progress bar pinned to the very top of the viewport,
- * driven by useScroll + useSpring (GPU-composited scaleX only).
+ * Dark editorial bento card surface with:
+ * 1. Constant living hairline amber light beam sweeping the top edge (GPU transform/opacity).
+ * 2. Compositor-only cursor spotlight (moves pre-painted glow layer via translate3d).
+ * 3. Optional subtle 3D perspective micro-tilt (±2.2deg) with mouseenter-cached bounds.
+ * Zero repaints, zero synchronous layout reads during mousemove.
+ */
+export function SpotlightCard({
+  children,
+  className = '',
+  enableTilt = true,
+  beamDelay = 0,
+  beamDuration = 7.5,
+}: SpotlightCardProps) {
+  const prefersReducedMotion = useReducedMotion();
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const glowRef = useRef<HTMLDivElement | null>(null);
+  const rectRef = useRef<DOMRect | null>(null);
+  const rafRef = useRef<number>(0);
+  const latestPosRef = useRef<{ x: number; y: number; rx: number; ry: number }>({
+    x: 0,
+    y: 0,
+    rx: 0,
+    ry: 0,
+  });
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    };
+  }, []);
+
+  const handleMouseEnter = (event: MouseEvent<HTMLDivElement>) => {
+    rectRef.current = event.currentTarget.getBoundingClientRect();
+  };
+
+  const handleMouseMove = (event: MouseEvent<HTMLDivElement>) => {
+    const rect = rectRef.current ?? event.currentTarget.getBoundingClientRect();
+    rectRef.current = rect;
+    const localX = event.clientX - rect.left;
+    const localY = event.clientY - rect.top;
+
+    latestPosRef.current.x = localX - SPOTLIGHT_HALF_SIZE;
+    latestPosRef.current.y = localY - SPOTLIGHT_HALF_SIZE;
+
+    if (enableTilt && !prefersReducedMotion) {
+      const nx = (localX / Math.max(1, rect.width)) * 2 - 1;
+      const ny = (localY / Math.max(1, rect.height)) * 2 - 1;
+      latestPosRef.current.rx = -ny * 2.1;
+      latestPosRef.current.ry = nx * 2.1;
+    }
+
+    if (rafRef.current) return;
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = 0;
+      const { x, y, rx, ry } = latestPosRef.current;
+      if (glowRef.current) {
+        glowRef.current.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      }
+      if (enableTilt && !prefersReducedMotion && cardRef.current) {
+        cardRef.current.style.transform = `perspective(1100px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translate3d(0, -2px, 0)`;
+      }
+    });
+  };
+
+  const handleMouseLeave = () => {
+    rectRef.current = null;
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = 0;
+    }
+    if (cardRef.current) {
+      cardRef.current.style.transform = 'perspective(1100px) rotateX(0deg) rotateY(0deg) translate3d(0, 0, 0)';
+    }
+  };
+
+  const beamStyle = {
+    '--beam-delay': `${beamDelay}s`,
+    '--beam-duration': `${beamDuration}s`,
+  } as CSSProperties;
+
+  return (
+    <div
+      ref={cardRef}
+      onMouseEnter={handleMouseEnter}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+      className={`spotlight-surface overflow-hidden transition-[transform,border-color] duration-200 ease-out will-change-transform ${className}`}
+    >
+      {!prefersReducedMotion && (
+        <div aria-hidden="true" style={beamStyle} className="card-border-beam" />
+      )}
+      <div ref={glowRef} aria-hidden="true" className="spotlight-glow" />
+      {children}
+    </div>
+  );
+}
+
+interface MagneticProps {
+  children: ReactNode;
+  className?: string;
+  strength?: number;
+}
+
+/**
+ * Lightweight direct-DOM magnetic pull wrapper for primary CTA pills.
+ * Caches bounds on mouseenter and updates transform on the compositor with zero spring loops.
+ */
+export function Magnetic({ children, className = '', strength = 0.24 }: MagneticProps) {
+  const prefersReducedMotion = useReducedMotion();
+  const ref = useRef<HTMLDivElement | null>(null);
+  const rectRef = useRef<DOMRect | null>(null);
+  const rafRef = useRef<number>(0);
+  const targetOffsetRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    };
+  }, []);
+
+  const handleMouseEnter = () => {
+    if (prefersReducedMotion || !ref.current) return;
+    rectRef.current = ref.current.getBoundingClientRect();
+  };
+
+  const handleMouseMove = (event: MouseEvent<HTMLDivElement>) => {
+    if (prefersReducedMotion || !ref.current) return;
+    const rect = rectRef.current ?? ref.current.getBoundingClientRect();
+    rectRef.current = rect;
+    const offsetX = (event.clientX - (rect.left + rect.width / 2)) * strength;
+    const offsetY = (event.clientY - (rect.top + rect.height / 2)) * strength;
+    targetOffsetRef.current.x = Math.max(-11, Math.min(11, offsetX));
+    targetOffsetRef.current.y = Math.max(-7, Math.min(7, offsetY));
+
+    if (rafRef.current) return;
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = 0;
+      if (ref.current) {
+        const { x, y } = targetOffsetRef.current;
+        ref.current.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+      }
+    });
+  };
+
+  const handleMouseLeave = () => {
+    rectRef.current = null;
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = 0;
+    }
+    if (ref.current) {
+      ref.current.style.transform = 'translate3d(0px, 0px, 0)';
+    }
+  };
+
+  if (prefersReducedMotion) {
+    return <div className={`inline-block ${className}`}>{children}</div>;
+  }
+
+  return (
+    <div
+      ref={ref}
+      onMouseEnter={handleMouseEnter}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+      className={`inline-block transition-transform duration-150 ease-out will-change-transform ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Ultra-slim 2px warm amber-to-white scroll progress bar pinned to viewport top.
+ * Uses a passive native scroll listener + rAF direct scaleX transform with zero
+ * React re-renders or Framer Motion scroll overhead.
  */
 export function ScrollProgressBar() {
-  const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, {
-    stiffness: 240,
-    damping: 32,
-    restDelta: 0.001,
-  });
   const prefersReducedMotion = useReducedMotion();
+  const barRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (prefersReducedMotion || typeof window === 'undefined') return;
+    let rafId = 0;
+    let maxScroll = Math.max(
+      1,
+      document.documentElement.scrollHeight - window.innerHeight,
+    );
+
+    const updateBar = () => {
+      rafId = 0;
+      if (!barRef.current) return;
+      const progress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+      barRef.current.style.transform = `scaleX(${progress})`;
+    };
+
+    const handleScroll = () => {
+      if (rafId) return;
+      rafId = requestAnimationFrame(updateBar);
+    };
+
+    const handleResize = () => {
+      maxScroll = Math.max(
+        1,
+        document.documentElement.scrollHeight - window.innerHeight,
+      );
+      handleScroll();
+    };
+
+    updateBar();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('resize', handleResize, { passive: true });
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [prefersReducedMotion]);
 
   if (prefersReducedMotion) {
     return null;
   }
 
   return (
-    <motion.div
+    <div
+      ref={barRef}
       aria-hidden="true"
-      data-testid="global-scroll-progress"
-      style={{ scaleX }}
-      className="pointer-events-none fixed top-0 right-0 left-0 z-50 h-[2px] origin-left bg-gradient-to-r from-blue-600 via-blue-400 to-sky-300 shadow-[0_0_10px_rgba(59,130,246,0.55)]"
+      style={{ transform: 'scaleX(0)' }}
+      className="pointer-events-none fixed top-0 right-0 left-0 z-50 h-[2px] origin-left bg-gradient-to-r from-amber-500 via-amber-300 to-zinc-100 will-change-transform"
     />
-  );
-}
-
-interface SpotlightCardProps {
-  children: ReactNode;
-  className?: string;
-  enableTilt?: boolean;
-}
-
-/**
- * Interactive dark surface with cursor-following radial spotlight glow
- * powered by pure CSS custom properties updated via onMouseMove.
- */
-export function SpotlightCard({
-  children,
-  className = '',
-  enableTilt = false,
-}: SpotlightCardProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  const prefersReducedMotion = useReducedMotion();
-
-  const rawRotateX = useMotionValue(0);
-  const rawRotateY = useMotionValue(0);
-  const rotateX = useSpring(rawRotateX, { stiffness: 260, damping: 24 });
-  const rotateY = useSpring(rawRotateY, { stiffness: 260, damping: 24 });
-
-  const handleMouseMove = (event: MouseEvent<HTMLDivElement>) => {
-    const el = ref.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
-
-    el.style.setProperty('--spot-x', `${x}px`);
-    el.style.setProperty('--spot-y', `${y}px`);
-
-    if (enableTilt && !prefersReducedMotion) {
-      const px = (x / rect.width - 0.5) * 2;
-      const py = (y / rect.height - 0.5) * 2;
-      rawRotateX.set(-py * 3.2);
-      rawRotateY.set(px * 3.2);
-    }
-  };
-
-  const handleMouseLeave = () => {
-    if (enableTilt) {
-      rawRotateX.set(0);
-      rawRotateY.set(0);
-    }
-  };
-
-  return (
-    <motion.div
-      ref={ref}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      style={
-        enableTilt && !prefersReducedMotion
-          ? {
-              rotateX,
-              rotateY,
-              transformPerspective: 1000,
-              transformStyle: 'preserve-3d',
-            }
-          : undefined
-      }
-      whileHover={prefersReducedMotion ? undefined : { y: -3 }}
-      transition={{ duration: 0.22, ease: CINEMATIC_EASE }}
-      className={`spotlight-surface ${className}`}
-    >
-      {children}
-    </motion.div>
   );
 }
 
@@ -123,138 +255,13 @@ interface AnimatedMetricValueProps {
 }
 
 /**
- * Counts up leading numeric resume metrics smoothly the first time they scroll
- * into view, falling back instantly when prefers-reduced-motion is enabled.
+ * Renders verified resume metrics immediately in crisp tabular monospace with zero
+ * scroll delay or per-frame rAF jitter.
  */
 export function AnimatedMetricValue({
   value,
   className = '',
-  as = 'p',
+  as: Tag = 'p',
 }: AnimatedMetricValueProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  const hasAnimatedRef = useRef<boolean>(false);
-  const isInView = useInView(ref, { once: true, amount: 'some' });
-  const prefersReducedMotion = useReducedMotion();
-  const [display, setDisplay] = useState<string>(value);
-
-  useEffect(() => {
-    const parsed = parseAnimatedMetric(value);
-    if (!parsed || prefersReducedMotion || !isInView || hasAnimatedRef.current) {
-      if (prefersReducedMotion || !parsed) {
-        setDisplay(value);
-      }
-      return;
-    }
-
-    hasAnimatedRef.current = true;
-    const durationMs = 780;
-    const start = performance.now();
-    let frameId = 0;
-
-    const tick = (now: number) => {
-      const elapsed = now - start;
-      const t = Math.min(1, elapsed / durationMs);
-      const eased = t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
-      const current = parsed.target * eased;
-      const formatted =
-        parsed.decimals > 0 ? current.toFixed(parsed.decimals) : String(Math.round(current));
-      setDisplay(`${parsed.prefix}${formatted}${parsed.suffix}`);
-
-      if (t < 1) {
-        frameId = requestAnimationFrame(tick);
-      } else {
-        setDisplay(value);
-      }
-    };
-
-    frameId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frameId);
-  }, [isInView, prefersReducedMotion, value]);
-
-  if (as === 'dd') {
-    return (
-      <dd ref={ref as React.RefObject<HTMLElement>} className={className}>
-        {display}
-      </dd>
-    );
-  }
-
-  if (as === 'span') {
-    return (
-      <span ref={ref as React.RefObject<HTMLSpanElement>} className={className}>
-        {display}
-      </span>
-    );
-  }
-
-  return (
-    <p ref={ref as React.RefObject<HTMLParagraphElement>} className={className}>
-      {display}
-    </p>
-  );
-}
-
-const MARQUEE_ITEMS = [
-  'Python',
-  'TensorFlow / PyTorch',
-  'LangChain',
-  'Hugging Face',
-  'RAG & Vector Search',
-  'FastAPI & Flask',
-  'Scikit-learn',
-  'Docker',
-  'React.js & Node.js',
-  'Time-Dependent A*',
-  'Double Machine Learning',
-  'Multimodal Forensics',
-  '500+ LeetCode DSA',
-];
-
-/**
- * Slow continuous horizontal tech-stack marquee grounded strictly in Shashwat's resume.
- * Pauses cleanly on hover and subtly reverses direction on upward scroll.
- */
-export function ResumeMarquee() {
-  const { scrollY } = useScroll();
-  const scrollVelocity = useVelocity(scrollY);
-  const [reverseDirection, setReverseDirection] = useState(false);
-
-  useEffect(() => {
-    const unsubscribe = scrollVelocity.on('change', (latest) => {
-      if (latest < -180) {
-        setReverseDirection(true);
-      } else if (latest > 180) {
-        setReverseDirection(false);
-      }
-    });
-    return () => unsubscribe();
-  }, [scrollVelocity]);
-
-  return (
-    <div
-      aria-hidden="true"
-      className="marquee-group relative overflow-hidden border-b border-white/10 bg-[#0C0C10] py-3.5 select-none"
-    >
-      {/* Edge contrast fade masks */}
-      <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-gradient-to-r from-[#0C0C10] to-transparent sm:w-28" />
-      <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-[#0C0C10] to-transparent sm:w-28" />
-
-      <div
-        className={`animate-marquee flex items-center gap-7 font-mono text-xs tracking-wide text-zinc-400 ${
-          reverseDirection ? 'marquee-reverse' : ''
-        }`}
-      >
-        {[0, 1].map((dupIdx) => (
-          <div key={dupIdx} className="flex shrink-0 items-center gap-7 pr-7">
-            {MARQUEE_ITEMS.map((item) => (
-              <span key={`${dupIdx}-${item}`} className="inline-flex items-center gap-7">
-                <span className="transition-colors duration-150 hover:text-zinc-100">{item}</span>
-                <span className="text-blue-400/55">·</span>
-              </span>
-            ))}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+  return <Tag className={className}>{value}</Tag>;
 }

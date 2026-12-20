@@ -1,500 +1,353 @@
-import { useRef, useState, type MouseEvent } from 'react';
-import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
-import {
-  ArrowDownRight,
-  ArrowUpRight,
-  Check,
-  Command,
-  Copy,
-  Github,
-  Linkedin,
-  Mail,
-  MapPin,
-} from 'lucide-react';
-import { HERO_METRICS, PERSONAL_INFO, PROJECTS } from '../data';
-import { copyTextToClipboard } from '../utils/portfolio';
-import { AnimatedMetricValue, SpotlightCard } from './InteractiveSurfaces';
-import { CINEMATIC_EASE } from './MotionPrimitives';
-
-type DossierTab = 'focus' | 'builds' | 'links';
+import { memo, useEffect, useRef, type CSSProperties, type MouseEvent } from 'react';
+import { useReducedMotion } from 'framer-motion';
+import { ArrowUpRight, Menu } from 'lucide-react';
+import { HERO_NAV_LINKS, PERSONAL_INFO } from '../data';
+import { Magnetic } from './InteractiveSurfaces';
 
 interface HeroProps {
-  onOpenCommandPalette: () => void;
+  onOpenMenu: () => void;
+  onOpenResume: () => void;
 }
 
-const DOSSIER_TABS: Array<{ id: DossierTab; label: string }> = [
-  { id: 'focus', label: 'Core Focus' },
-  { id: 'builds', label: 'Key Builds' },
-  { id: 'links', label: 'Quick Links' },
-];
-
-export function Hero({ onOpenCommandPalette }: HeroProps) {
-  const [imageError, setImageError] = useState(false);
-  const [dossierTab, setDossierTab] = useState<DossierTab>('focus');
-  const [heroCopied, setHeroCopied] = useState(false);
-  const sectionRef = useRef<HTMLElement>(null);
+export const Hero = memo(function Hero({ onOpenMenu, onOpenResume }: HeroProps) {
   const prefersReducedMotion = useReducedMotion();
-
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ['start start', 'end start'],
+  const leftPanelRef = useRef<HTMLDivElement | null>(null);
+  const textLayerRef = useRef<HTMLDivElement | null>(null);
+  const glowLayerRef = useRef<HTMLDivElement | null>(null);
+  const portraitLayerRef = useRef<HTMLDivElement | null>(null);
+  const rectRef = useRef<DOMRect | null>(null);
+  const rafRef = useRef<number>(0);
+  const normRef = useRef<{ x: number; y: number; scrollRatio: number }>({
+    x: 0,
+    y: 0,
+    scrollRatio: 0,
   });
 
-  // Scroll-linked parallax depth & gentle lift/fade (GPU transform + opacity only)
-  const gridY = useTransform(scrollYProgress, [0, 1], ['0%', '22%']);
-  const primaryOrbY = useTransform(scrollYProgress, [0, 1], ['0%', '30%']);
-  const secondaryOrbY = useTransform(scrollYProgress, [0, 1], ['0%', '-18%']);
-  const heroContentY = useTransform(scrollYProgress, [0, 1], [0, -34]);
-  const heroContentOpacity = useTransform(scrollYProgress, [0, 0.78], [1, 0.2]);
-  const dossierY = useTransform(scrollYProgress, [0, 1], [0, -18]);
-  const dossierOpacity = useTransform(scrollYProgress, [0, 0.85], [1, 0.35]);
+  useEffect(() => {
+    if (prefersReducedMotion || typeof window === 'undefined') return;
 
-  const handleMouseMove = (event: MouseEvent<HTMLElement>) => {
-    const el = sectionRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    el.style.setProperty('--hero-x', `${event.clientX - rect.left}px`);
-    el.style.setProperty('--hero-y', `${event.clientY - rect.top}px`);
+    const flushTransforms = () => {
+      rafRef.current = 0;
+      const { x, y, scrollRatio } = normRef.current;
+      const textScrollOffset = scrollRatio * 44;
+      const portraitScrollOffset = -scrollRatio * 24;
+
+      if (textLayerRef.current) {
+        textLayerRef.current.style.transform = `translate3d(${(-x * 18).toFixed(1)}px, ${(-y * 10 + textScrollOffset).toFixed(1)}px, 0)`;
+      }
+      if (glowLayerRef.current) {
+        glowLayerRef.current.style.transform = `translate3d(calc(-50% + ${(x * 20).toFixed(1)}px), calc(-44% + ${(y * 12 + portraitScrollOffset * 0.5).toFixed(1)}px), 0)`;
+      }
+      if (portraitLayerRef.current) {
+        portraitLayerRef.current.style.transform = `translate3d(${(x * 13).toFixed(1)}px, ${(y * 8 + portraitScrollOffset).toFixed(1)}px, 0)`;
+      }
+    };
+
+    const handleScroll = () => {
+      const y = window.scrollY;
+      if (y > 980 && normRef.current.scrollRatio === 1) return;
+      const nextRatio = Math.min(1, Math.max(0, y / 880));
+      if (Math.abs(nextRatio - normRef.current.scrollRatio) < 0.002) return;
+      normRef.current.scrollRatio = nextRatio;
+      if (!rafRef.current) {
+        rafRef.current = requestAnimationFrame(flushTransforms);
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      window.removeEventListener('scroll', handleScroll);
+    };
+  }, [prefersReducedMotion]);
+
+  const schedulePointerUpdate = () => {
+    if (rafRef.current) return;
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = 0;
+      const { x, y, scrollRatio } = normRef.current;
+      const textScrollOffset = scrollRatio * 44;
+      const portraitScrollOffset = -scrollRatio * 24;
+
+      if (textLayerRef.current) {
+        textLayerRef.current.style.transform = `translate3d(${(-x * 18).toFixed(1)}px, ${(-y * 10 + textScrollOffset).toFixed(1)}px, 0)`;
+      }
+      if (glowLayerRef.current) {
+        glowLayerRef.current.style.transform = `translate3d(calc(-50% + ${(x * 20).toFixed(1)}px), calc(-44% + ${(y * 12 + portraitScrollOffset * 0.5).toFixed(1)}px), 0)`;
+      }
+      if (portraitLayerRef.current) {
+        portraitLayerRef.current.style.transform = `translate3d(${(x * 13).toFixed(1)}px, ${(y * 8 + portraitScrollOffset).toFixed(1)}px, 0)`;
+      }
+    });
   };
 
-  const handleQuickCopyEmail = async () => {
-    const ok = await copyTextToClipboard(PERSONAL_INFO.email);
-    if (ok) {
-      setHeroCopied(true);
-      window.setTimeout(() => setHeroCopied(false), 2000);
-    }
+  const handlePanelMouseEnter = () => {
+    if (prefersReducedMotion || !leftPanelRef.current) return;
+    rectRef.current = leftPanelRef.current.getBoundingClientRect();
+  };
+
+  const handlePanelMouseMove = (event: MouseEvent<HTMLDivElement>) => {
+    if (prefersReducedMotion || !leftPanelRef.current) return;
+    const rect = rectRef.current ?? leftPanelRef.current.getBoundingClientRect();
+    rectRef.current = rect;
+    normRef.current.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    normRef.current.y = ((event.clientY - rect.top) / rect.height) * 2 - 1;
+    schedulePointerUpdate();
+  };
+
+  const handlePanelMouseLeave = () => {
+    rectRef.current = null;
+    normRef.current.x = 0;
+    normRef.current.y = 0;
+    schedulePointerUpdate();
   };
 
   return (
     <section
-      ref={sectionRef}
       id="top"
-      aria-labelledby="hero-heading"
-      onMouseMove={handleMouseMove}
-      className="relative overflow-hidden border-b border-white/10 pt-14 pb-16 sm:pt-20 sm:pb-24"
+      aria-label="Introduction"
+      className="mx-auto w-full max-w-[1440px] px-3 pt-3 pb-4 sm:px-5 sm:pt-5 lg:min-h-[100svh] lg:flex lg:flex-col"
     >
-      {/* Subtle architectural parallax dot grid + counter-drifting ambient glow orbs */}
-      <motion.div
-        aria-hidden="true"
-        style={prefersReducedMotion ? undefined : { y: gridY }}
-        className="hero-dot-grid pointer-events-none absolute inset-0 opacity-60 [mask-image:radial-gradient(ellipse_78%_68%_at_50%_20%,#000_35%,transparent_100%)]"
-      />
-      <motion.div
-        aria-hidden="true"
-        style={prefersReducedMotion ? undefined : { y: primaryOrbY }}
-        className="pointer-events-none absolute -top-28 -left-24 h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,rgba(59,130,246,0.14)_0%,rgba(59,130,246,0.03)_45%,transparent_70%)] will-change-transform"
-      />
-      <motion.div
-        aria-hidden="true"
-        style={prefersReducedMotion ? undefined : { y: secondaryOrbY }}
-        className="pointer-events-none absolute -right-20 top-10 h-[380px] w-[380px] rounded-full bg-[radial-gradient(circle,rgba(56,189,248,0.09)_0%,rgba(59,130,246,0.02)_48%,transparent_72%)] will-change-transform"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(640px circle at var(--hero-x, 28%) var(--hero-y, 24%), rgba(59, 130, 246, 0.1), transparent 68%)',
-        }}
-      />
+      <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-12 lg:items-stretch">
+        {/* LEFT PANEL — 8 Columns, Dark #121215 Bento Canvas */}
+        <div
+          ref={leftPanelRef}
+          onMouseEnter={handlePanelMouseEnter}
+          onMouseMove={handlePanelMouseMove}
+          onMouseLeave={handlePanelMouseLeave}
+          className="relative flex min-h-[600px] flex-col justify-between overflow-hidden rounded-3xl border border-[#26262B] bg-[#121215] p-5 sm:min-h-[660px] sm:p-7 lg:col-span-8 lg:min-h-0 lg:p-8"
+        >
+          {/* Living hairline amber border sweep across top edge */}
+          {!prefersReducedMotion && (
+            <div
+              aria-hidden="true"
+              style={{ '--beam-duration': '8.5s', '--beam-delay': '0.4s' } as CSSProperties}
+              className="card-border-beam"
+            />
+          )}
 
-      <div className="relative z-10 mx-auto max-w-6xl px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center">
-          {/* Left column: Identity, Bio, Primary CTAs with scroll-linked lift & fade */}
-          <motion.div
-            style={
-              prefersReducedMotion
-                ? undefined
-                : { y: heroContentY, opacity: heroContentOpacity }
-            }
-            className="lg:col-span-7 will-change-transform"
-          >
-            <motion.div
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, ease: CINEMATIC_EASE }}
-              className="flex flex-col justify-between gap-7"
+          {/* Subtle fine matte architectural vignette */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_42%,rgba(255,255,255,0.035),transparent_65%)]"
+          />
+
+          {/* Top Bar inside Left Panel: Avatar + Wordmark on left, Menu pill on right */}
+          <div className="relative z-30 flex items-center justify-between gap-4">
+            <a
+              href="#top"
+              className="group inline-flex items-center gap-2.5 whitespace-nowrap shrink-0"
             >
-              <div className="flex flex-col gap-6">
-                {/* Identity row with compact, interactive framed portrait */}
-                <div className="flex items-center gap-5">
-                  <motion.div
-                    whileHover={prefersReducedMotion ? undefined : { scale: 1.05, rotate: -1.5 }}
-                    transition={{ type: 'spring', stiffness: 360, damping: 22 }}
-                    className="specular-rim relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-white/15 bg-[#121216] transition-colors duration-200 hover:border-blue-400/60 sm:h-24 sm:w-24"
-                  >
-                    {!imageError ? (
-                      <img
-                        src={PERSONAL_INFO.avatarUrl}
-                        alt={`Portrait of ${PERSONAL_INFO.name}`}
-                        referrerPolicy="no-referrer"
-                        onError={() => setImageError(true)}
-                        className="h-full w-full object-cover object-top transition-transform duration-300 hover:scale-105"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center bg-[#121216] font-display text-lg font-semibold text-zinc-300">
-                        {PERSONAL_INFO.initials}
-                      </div>
-                    )}
-                  </motion.div>
+              <img
+                src={PERSONAL_INFO.avatarUrl}
+                alt={`Avatar of ${PERSONAL_INFO.name}`}
+                referrerPolicy="no-referrer"
+                className="h-9 w-9 rounded-full border border-white/15 object-cover object-top transition-transform duration-200 group-hover:scale-105"
+              />
+              <span className="text-base font-semibold tracking-tight text-[#F4F4F5]">
+                {PERSONAL_INFO.firstName}
+                <span className="text-amber-400">.</span>
+              </span>
+            </a>
 
-                  <div className="min-w-0">
-                    <p className="font-mono text-xs font-medium text-blue-400 sm:text-[13px]">
-                      {PERSONAL_INFO.headline}
-                    </p>
-                    <h1
-                      id="hero-heading"
-                      className="mt-1.5 text-3xl font-bold tracking-tight text-zinc-100 sm:text-5xl lg:leading-[1.08]"
-                    >
-                      {PERSONAL_INFO.name}
-                    </h1>
-                    <div className="mt-2 flex flex-col gap-1 text-xs text-zinc-400 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3">
-                      <span className="inline-flex items-center gap-1.5">
-                        <MapPin className="h-3.5 w-3.5 text-zinc-500" aria-hidden="true" />
-                        <span>{PERSONAL_INFO.location}</span>
-                      </span>
-                      <span aria-hidden="true" className="hidden text-zinc-600 sm:inline">
-                        ·
-                      </span>
-                      <span className="font-mono">B.Tech. CSE · Class of 2027</span>
-                    </div>
-                  </div>
-                </div>
+            <button
+              type="button"
+              onClick={onOpenMenu}
+              aria-label="Open navigation menu"
+              className="inline-flex items-center gap-2 rounded-full border border-[#26262B] bg-[#16161A] px-4 py-2 text-xs font-medium tracking-wide text-[#F4F4F5] transition-colors duration-150 hover:border-white/30 hover:bg-[#1E1E24] whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <span>Menu</span>
+              <Menu className="h-3.5 w-3.5 text-zinc-300" aria-hidden="true" />
+            </button>
+          </div>
 
-                {/* Concise 2-sentence bio */}
-                <motion.p
-                  initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.45, delay: 0.08, ease: CINEMATIC_EASE }}
-                  className="max-w-2xl text-base leading-relaxed text-zinc-300 sm:text-[17px] sm:leading-[1.7]"
-                >
-                  {PERSONAL_INFO.bio}
-                </motion.p>
+          {/* Centerpiece Stage: Giant SHASHWAT Display Text + Breathing Amber Rim Glow + Floating Foreground Portrait */}
+          <div className="relative my-4 flex flex-1 flex-col items-center justify-center py-4 sm:my-2">
+            {/* Top-right monospace tagline */}
+            <p className="relative z-30 mb-3 self-end text-right font-mono text-[10px] tracking-[0.18em] text-[#A1A1AA] uppercase sm:absolute sm:top-2 sm:right-0 sm:mb-0 sm:max-w-[230px] sm:text-[11px]">
+              {PERSONAL_INFO.tagline}
+            </p>
+
+            {/* Giant Edge-to-Edge Uppercase Display Name behind portrait (z-10) */}
+            <div
+              ref={textLayerRef}
+              aria-hidden="true"
+              className="pointer-events-none relative z-10 w-full select-none text-center transition-transform duration-200 ease-out will-change-transform"
+            >
+              <div className="font-editorial bg-gradient-to-b from-white via-neutral-200 to-neutral-500 bg-clip-text text-[clamp(4.8rem,15vw,12.5rem)] leading-[0.86] tracking-[0.02em] text-transparent uppercase">
+                {PERSONAL_INFO.firstName}
               </div>
+            </div>
 
-              {/* Primary & secondary CTAs */}
-              <motion.div
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.42, delay: 0.14, ease: CINEMATIC_EASE }}
-                className="flex flex-wrap items-center gap-2.5"
-              >
-                <motion.a
-                  href="#projects"
-                  whileHover={prefersReducedMotion ? undefined : { y: -2, scale: 1.02 }}
-                  whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
-                  transition={{ type: 'spring', stiffness: 450, damping: 24 }}
-                  className="group inline-flex items-center gap-2 rounded-lg bg-blue-500 px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-blue-400 whitespace-nowrap shrink-0"
-                >
-                  <span>View Projects</span>
-                  <ArrowDownRight
-                    className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:translate-y-0.5"
-                    aria-hidden="true"
-                  />
-                </motion.a>
-
-                <motion.a
-                  href={PERSONAL_INFO.githubUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  whileHover={prefersReducedMotion ? undefined : { y: -2, scale: 1.02 }}
-                  whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
-                  transition={{ type: 'spring', stiffness: 450, damping: 24 }}
-                  className="group inline-flex items-center gap-2 rounded-lg border border-white/10 bg-[#121216] px-4 py-2.5 text-sm font-medium text-zinc-200 transition-colors duration-150 hover:border-blue-400/40 hover:bg-[#17171D] hover:text-white whitespace-nowrap shrink-0"
-                >
-                  <Github
-                    className="h-4 w-4 text-zinc-400 transition-colors duration-150 group-hover:text-blue-400"
-                    aria-hidden="true"
-                  />
-                  <span>GitHub</span>
-                </motion.a>
-
-                <motion.a
-                  href={PERSONAL_INFO.linkedinUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  whileHover={prefersReducedMotion ? undefined : { y: -2, scale: 1.02 }}
-                  whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
-                  transition={{ type: 'spring', stiffness: 450, damping: 24 }}
-                  className="group inline-flex items-center gap-2 rounded-lg border border-white/10 bg-[#121216] px-4 py-2.5 text-sm font-medium text-zinc-200 transition-colors duration-150 hover:border-blue-400/40 hover:bg-[#17171D] hover:text-white whitespace-nowrap shrink-0"
-                >
-                  <Linkedin
-                    className="h-4 w-4 text-zinc-400 transition-colors duration-150 group-hover:text-blue-400"
-                    aria-hidden="true"
-                  />
-                  <span>LinkedIn</span>
-                </motion.a>
-
-                <motion.a
-                  href={`mailto:${PERSONAL_INFO.email}`}
-                  whileHover={prefersReducedMotion ? undefined : { y: -2, scale: 1.02 }}
-                  whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
-                  transition={{ type: 'spring', stiffness: 450, damping: 24 }}
-                  className="group inline-flex items-center gap-2 rounded-lg border border-white/10 bg-[#121216] px-4 py-2.5 text-sm font-medium text-zinc-200 transition-colors duration-150 hover:border-blue-400/40 hover:bg-[#17171D] hover:text-white whitespace-nowrap shrink-0"
-                >
-                  <Mail
-                    className="h-4 w-4 text-zinc-400 transition-colors duration-150 group-hover:text-blue-400"
-                    aria-hidden="true"
-                  />
-                  <span>Email</span>
-                </motion.a>
-
-                <motion.button
-                  type="button"
-                  onClick={onOpenCommandPalette}
-                  whileHover={prefersReducedMotion ? undefined : { y: -2, scale: 1.03 }}
-                  whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
-                  transition={{ type: 'spring', stiffness: 450, damping: 24 }}
-                  aria-label="Open quick command palette"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#121216]/80 px-3 py-2.5 font-mono text-xs text-zinc-400 transition-colors duration-150 hover:border-blue-400/40 hover:text-zinc-100 whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <Command className="h-3.5 w-3.5 text-blue-400" aria-hidden="true" />
-                  <span>⌘K</span>
-                </motion.button>
-              </motion.div>
-            </motion.div>
-          </motion.div>
-
-          {/* Right column: Interactive Engineer Dossier Card with parallax depth */}
-          <motion.div
-            style={
-              prefersReducedMotion
-                ? undefined
-                : { y: dossierY, opacity: dossierOpacity }
-            }
-            className="lg:col-span-5 will-change-transform"
-          >
-            <motion.div
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 18, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.48, delay: 0.1, ease: CINEMATIC_EASE }}
+            {/* Constantly Breathing Warm Amber / Gold Rim Glow behind the Portrait (z-15) */}
+            <div
+              ref={glowLayerRef}
+              aria-hidden="true"
+              style={{ transform: 'translate3d(-50%, -44%, 0)' }}
+              className="pointer-events-none absolute top-1/2 left-1/2 z-[15] h-[310px] w-[310px] rounded-full transition-transform duration-200 ease-out will-change-transform sm:h-[390px] sm:w-[390px] lg:h-[440px] lg:w-[440px]"
             >
-              <SpotlightCard className="specular-rim flex flex-col justify-between rounded-2xl border border-white/10 bg-[#121216] p-5 transition-colors duration-200 hover:border-blue-400/35 sm:p-6">
-                <div className="relative z-10 flex flex-col">
-                {/* Interactive Segmented Tab Bar */}
+              <div className="animate-aura-breathe h-full w-full rounded-full bg-[radial-gradient(circle,rgba(245,158,11,0.38)_0%,rgba(245,158,11,0.14)_38%,rgba(245,158,11,0.035)_58%,transparent_74%)]" />
+            </div>
+
+            {/* Foreground Sculptural Portrait Layered IN FRONT of Giant Display Text (z-20) */}
+            <div
+              ref={portraitLayerRef}
+              className="pointer-events-none relative z-20 -mt-8 transition-transform duration-200 ease-out will-change-transform sm:-mt-20 lg:-mt-24"
+            >
+              <div className="animate-gentle-float relative mx-auto h-[235px] w-[195px] sm:h-[285px] sm:w-[235px] lg:h-[320px] lg:w-[264px]">
+                {/* Warm amber rim accent ring */}
                 <div
-                  role="tablist"
-                  aria-label="Engineer profile overview tabs"
-                  className="flex items-center gap-1 rounded-xl border border-white/10 bg-[#0B0B0F] p-1"
-                >
-                  {DOSSIER_TABS.map((tab) => {
-                    const active = dossierTab === tab.id;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        onClick={() => setDossierTab(tab.id)}
-                        className={`relative flex-1 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                          active ? 'text-white' : 'text-zinc-400 hover:text-zinc-200'
-                        }`}
-                      >
-                        {active && (
-                          <motion.span
-                            layoutId="hero-dossier-tab"
-                            aria-hidden="true"
-                            transition={
-                              prefersReducedMotion
-                                ? { duration: 0 }
-                                : { type: 'spring', stiffness: 420, damping: 32 }
-                            }
-                            className="absolute inset-0 rounded-lg border border-blue-400/40 bg-blue-500/20"
-                          />
-                        )}
-                        <span className="relative z-10">{tab.label}</span>
-                      </button>
-                    );
-                  })}
+                  aria-hidden="true"
+                  className="absolute -inset-[1.5px] rounded-t-[136px] rounded-b-[28px] bg-gradient-to-b from-amber-400/65 via-amber-500/24 to-transparent opacity-90"
+                />
+                <div className="relative h-full w-full overflow-hidden rounded-t-[134px] rounded-b-[26px] bg-[#16161A] shadow-2xl">
+                  <img
+                    src={PERSONAL_INFO.avatarUrl}
+                    alt={`Portrait of ${PERSONAL_INFO.name}`}
+                    referrerPolicy="no-referrer"
+                    className="h-full w-full object-cover object-top"
+                  />
+                  {/* Subtle amber rim light edge sheen + bottom blend into dark panel */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_78%_20%,rgba(245,158,11,0.24),transparent_48%)]"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-[#121215] via-[#121215]/55 to-transparent"
+                  />
                 </div>
+              </div>
+            </div>
+          </div>
 
-                {/* Animated Tab Content */}
-                <div className="mt-5 min-h-[178px]">
-                  <AnimatePresence mode="wait" initial={false}>
-                    {dossierTab === 'focus' && (
-                      <motion.div
-                        key="focus"
-                        initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
-                        transition={{ duration: 0.18 }}
-                        className="space-y-3.5 text-sm"
-                      >
-                        <div className="flex flex-col gap-1 border-b border-white/10 pb-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-                          <span className="shrink-0 font-mono text-xs text-zinc-400">GenAI &amp; LLMs</span>
-                          <span className="text-xs text-zinc-200 sm:text-right">
-                            RAG · LangChain · Hugging Face · Vector Search
-                          </span>
-                        </div>
-                        <div className="flex flex-col gap-1 border-b border-white/10 pb-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-                          <span className="shrink-0 font-mono text-xs text-zinc-400">Applied ML</span>
-                          <span className="text-xs text-zinc-200 sm:text-right">
-                            TensorFlow / PyTorch · Scikit-learn · DML · NLP
-                          </span>
-                        </div>
-                        <div className="flex flex-col gap-1 border-b border-white/10 pb-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-                          <span className="shrink-0 font-mono text-xs text-zinc-400">Systems</span>
-                          <span className="text-xs text-zinc-200 sm:text-right">
-                            FastAPI · Flask · Docker · React.js · Node.js
-                          </span>
-                        </div>
-                        <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-                          <span className="shrink-0 font-mono text-xs text-zinc-400">Seeking</span>
-                          <span className="text-xs font-medium text-blue-400 sm:text-right">
-                            AI/ML, GenAI/LLM &amp; ML Engineer Roles
-                          </span>
-                        </div>
-                      </motion.div>
-                    )}
+          {/* Bottom-Left Editorial Stack + Metadata */}
+          <div className="relative z-30 flex flex-col gap-5 pt-2 sm:flex-row sm:items-end sm:justify-between">
+            <div className="space-y-4">
+              <p className="font-mono text-[11px] tracking-[0.18em] text-[#A1A1AA] uppercase">
+                — {PERSONAL_INFO.roleShort}
+              </p>
 
-                    {dossierTab === 'builds' && (
-                      <motion.div
-                        key="builds"
-                        initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
-                        transition={{ duration: 0.18 }}
-                        className="space-y-2.5"
-                      >
-                        {PROJECTS.map((project) => (
-                          <a
-                            key={project.id}
-                            href="#projects"
-                            className="group/item flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#0D0D11] px-3.5 py-2.5 transition-colors hover:border-blue-400/40"
-                          >
-                            <div className="min-w-0">
-                              <p className="text-sm font-semibold text-zinc-100 group-hover/item:text-white">
-                                {project.title}
-                              </p>
-                              <p className="truncate text-xs text-zinc-400">{project.subtitle}</p>
-                            </div>
-                            <span className="shrink-0 font-mono text-xs text-blue-400 tabular-nums">
-                              {project.metrics[0].value}
-                            </span>
-                          </a>
-                        ))}
-                        <a
-                          href="#experience"
-                          className="group/item flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#0D0D11] px-3.5 py-2.5 transition-colors hover:border-blue-400/40"
-                        >
-                          <div className="min-w-0">
-                            <p className="text-sm font-semibold text-zinc-100">
-                              EconoCausal &amp; TerraSpectra
-                            </p>
-                            <p className="truncate text-xs text-zinc-400">
-                              Infotact Solution · Double ML &amp; Multi-Spectral Forecasting
-                            </p>
-                          </div>
-                          <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-zinc-400 group-hover/item:text-blue-400" aria-hidden="true" />
-                        </a>
-                      </motion.div>
-                    )}
-
-                    {dossierTab === 'links' && (
-                      <motion.div
-                        key="links"
-                        initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
-                        transition={{ duration: 0.18 }}
-                        className="space-y-2.5"
-                      >
-                        <button
-                          type="button"
-                          onClick={handleQuickCopyEmail}
-                          className="flex w-full items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#0D0D11] px-3.5 py-2.5 text-left text-xs transition-colors hover:border-blue-400/40 cursor-pointer"
-                        >
-                          <span className="truncate font-mono text-zinc-200">{PERSONAL_INFO.email}</span>
-                          <span className="inline-flex shrink-0 items-center gap-1 text-blue-400">
-                            {heroCopied ? (
-                              <>
-                                <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-                                <span className="text-emerald-400">Copied</span>
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>Copy</span>
-                              </>
-                            )}
-                          </span>
-                        </button>
-
-                        <div className="grid grid-cols-2 gap-2">
-                          <a
-                            href={PERSONAL_INFO.leetcodeUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center justify-between rounded-xl border border-white/10 bg-[#0D0D11] px-3 py-2.5 text-xs text-zinc-200 transition-colors hover:border-blue-400/40 hover:text-white"
-                          >
-                            <span>LeetCode</span>
-                            <ArrowUpRight className="h-3.5 w-3.5 text-zinc-500" aria-hidden="true" />
-                          </a>
-                          <a
-                            href={PERSONAL_INFO.hackerrankUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center justify-between rounded-xl border border-white/10 bg-[#0D0D11] px-3 py-2.5 text-xs text-zinc-200 transition-colors hover:border-blue-400/40 hover:text-white"
-                          >
-                            <span>HackerRank</span>
-                            <ArrowUpRight className="h-3.5 w-3.5 text-zinc-500" aria-hidden="true" />
-                          </a>
-                        </div>
-
-                        <p className="pt-1 font-mono text-[11px] text-zinc-400">
-                          {PERSONAL_INFO.phone} · {PERSONAL_INFO.location}
-                        </p>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-
-                {/* Compact grounded footer bar */}
-                <div className="mt-5 flex items-center justify-between gap-3 border-t border-white/10 pt-3.5">
-                  <span className="font-mono text-[11px] text-zinc-500">
-                    University of Mumbai · 2027
-                  </span>
-                  <button
-                    type="button"
-                    onClick={onOpenCommandPalette}
-                    className="inline-flex items-center gap-1.5 font-mono text-[11px] text-zinc-400 transition-colors hover:text-blue-400 cursor-pointer"
+              <div className="flex flex-wrap items-center gap-4">
+                <Magnetic strength={0.22}>
+                  <a
+                    href="#work"
+                    className="cta-shimmer group inline-flex items-center gap-3 rounded-full bg-[#F4F4F5] py-2 pr-2 pl-5 text-sm font-semibold text-[#111114] shadow-lg transition-[background-color,transform] duration-150 hover:scale-[1.02] hover:bg-white active:scale-[0.98] whitespace-nowrap shrink-0"
                   >
-                    <span>Quick Jump</span>
-                    <kbd className="rounded border border-white/15 bg-white/[0.04] px-1.5 py-0.5 text-[10px] text-zinc-300">
-                      ⌘K
-                    </kbd>
-                  </button>
-                </div>
-                </div>
-              </SpotlightCard>
-            </motion.div>
-          </motion.div>
+                    <span>View my work</span>
+                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#111114] text-[#F4F4F5] transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:rotate-12">
+                      <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                  </a>
+                </Magnetic>
+
+                <a
+                  href="#contact"
+                  className="editorial-underline inline-flex items-center gap-1.5 text-sm font-medium text-[#F4F4F5] transition-colors hover:text-amber-300 whitespace-nowrap shrink-0"
+                >
+                  <span>Get in touch</span>
+                  <ArrowUpRight className="h-4 w-4 text-[#A1A1AA]" aria-hidden="true" />
+                </a>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-1 font-mono text-[10px] tracking-[0.14em] text-[#A1A1AA] uppercase sm:items-end sm:text-right">
+              <span className="text-zinc-300">{PERSONAL_INFO.location}</span>
+              <span>{PERSONAL_INFO.focusAreas.join(' · ')}</span>
+            </div>
+          </div>
         </div>
 
-        {/* Full-width verified resume proof strip with count-up numbers & machined specular rims */}
-        <motion.div
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 18, scale: 0.98 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.45, delay: 0.15, ease: CINEMATIC_EASE }}
-          className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+        {/* RIGHT PANEL — 4 Columns, Contrasting Light #F4F4F5 Editorial Card */}
+        <aside
+          aria-label="Overview and Resume"
+          className="flex flex-col justify-between gap-7 rounded-3xl bg-[#F4F4F5] p-6 text-[#111114] sm:p-8 lg:col-span-4"
         >
-          {HERO_METRICS.map((metric) => (
-            <SpotlightCard
-              key={metric.label}
-              className="specular-rim rounded-xl border border-white/10 bg-[#121216] p-5 transition-colors duration-200 hover:border-blue-400/40"
-            >
-              <div className="relative z-10">
-                <AnimatedMetricValue
-                  value={metric.value}
-                  className="font-mono text-2xl font-semibold tracking-tight text-zinc-100 tabular-nums"
+          {/* Top Minimal Horizontal Nav */}
+          <nav
+            aria-label="Primary hero navigation"
+            className="flex items-center justify-between gap-3 border-b border-black/10 pb-4"
+          >
+            {HERO_NAV_LINKS.map((link) => (
+              <a
+                key={link.id}
+                href={link.href}
+                className="group relative pb-1 text-xs font-semibold tracking-tight text-[#52525B] transition-colors hover:text-[#111114] whitespace-nowrap shrink-0 sm:text-[13px]"
+              >
+                <span>{link.label}</span>
+                <span
+                  aria-hidden="true"
+                  className="absolute right-0 bottom-0 left-0 h-[1.5px] origin-left scale-x-0 bg-[#111114] transition-transform duration-200 group-hover:scale-x-100"
                 />
-                <p className="mt-1 text-sm font-medium text-zinc-200">{metric.label}</p>
-                <p className="mt-0.5 text-xs text-zinc-400">{metric.detail}</p>
-              </div>
-            </SpotlightCard>
-          ))}
-        </motion.div>
+              </a>
+            ))}
+          </nav>
+
+          {/* Editorial Bio Copy */}
+          <div className="space-y-4">
+            <p className="font-mono text-[11px] font-medium tracking-[0.18em] text-[#52525B] uppercase">
+              {PERSONAL_INFO.motto}
+            </p>
+            <h1 className="text-[1.65rem] font-bold leading-[1.2] tracking-[-0.03em] text-[#111114] sm:text-[1.85rem]">
+              Hi, I&apos;m {PERSONAL_INFO.name}.{' '}
+              <span className="font-medium text-[#52525B]">
+                {PERSONAL_INFO.introHeadline}
+              </span>
+            </h1>
+            <div className="space-y-0.5 text-sm leading-relaxed text-[#52525B]">
+              <p>{PERSONAL_INFO.introSubtextLineOne}</p>
+              <p>{PERSONAL_INFO.introSubtextLineTwo}</p>
+            </div>
+          </div>
+
+          {/* Embedded Light-Gray Resume Card (#E8E8EC, rounded-2xl) */}
+          <div className="rounded-2xl bg-[#E8E8EC] p-5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-mono text-[10px] font-semibold tracking-[0.18em] text-[#52525B] uppercase">
+                THE RÉSUMÉ
+              </p>
+              <button
+                type="button"
+                onClick={onOpenResume}
+                className="font-mono text-[10px] font-medium tracking-[0.12em] text-[#111114] underline decoration-black/30 underline-offset-4 transition-colors hover:decoration-[#111114] uppercase cursor-pointer whitespace-nowrap shrink-0"
+              >
+                Preview
+              </button>
+            </div>
+
+            <div className="mt-3">
+              <p className="text-lg font-bold tracking-tight text-[#111114]">
+                {PERSONAL_INFO.name}
+              </p>
+              <p className="mt-0.5 text-xs font-medium text-[#52525B]">
+                {PERSONAL_INFO.roleLineOne} · {PERSONAL_INFO.roleLineTwo}
+              </p>
+            </div>
+
+            <div className="mt-5">
+              <Magnetic strength={0.18} className="w-full">
+                <a
+                  href={PERSONAL_INFO.resumePdfUrl}
+                  download={PERSONAL_INFO.resumeDownloadName}
+                  className="cta-shimmer group flex w-full items-center justify-between rounded-full bg-[#111114] py-2 pr-2 pl-5 text-sm font-semibold text-[#F4F4F5] transition-[background-color,transform] duration-150 hover:scale-[1.01] hover:bg-black active:scale-[0.98]"
+                >
+                  <span>Download CV</span>
+                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#F4F4F5] text-[#111114] transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:rotate-12">
+                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                </a>
+              </Magnetic>
+            </div>
+          </div>
+
+          {/* Bottom Monospace Education Line */}
+          <div className="border-t border-black/10 pt-4">
+            <p className="font-mono text-[10px] font-medium tracking-[0.15em] text-[#52525B] uppercase">
+              {PERSONAL_INFO.educationCompact}
+            </p>
+          </div>
+        </aside>
       </div>
     </section>
   );
-}
+});
