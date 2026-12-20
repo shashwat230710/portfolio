@@ -1,258 +1,224 @@
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowUpRight, CheckCircle2, Github, X } from 'lucide-react';
-import { PROJECTS, type ProjectCategory, type ProjectItem } from '../data';
-import {
-  filterProjectsByCategory,
-  getProjectById,
-  isValidDestinationUrl,
-} from '../utils/portfolio';
-import { EDITORIAL_EASE, RevealBlock } from './MotionPrimitives';
+import { ArrowUpRight, ExternalLink, Github, X } from 'lucide-react';
+import { FEATURED_DECK_PROJECTS, type ProjectItem } from '../data';
 import { ProjectVisual } from './ProjectVisuals';
+import { EDITORIAL_EASE, RevealBlock } from './MotionPrimitives';
 import { AnimatedMetricValue, SpotlightCard } from './InteractiveSurfaces';
 
-const PROJECT_FILTERS: Array<{ id: 'all' | ProjectCategory; label: string }> = [
-  { id: 'all', label: 'All Work' },
-  { id: 'ai-ml', label: 'AI / ML' },
-  { id: 'systems', label: 'Systems & Routing' },
-  { id: 'hackathon', label: 'Hackathon' },
-];
+const STICKY_TOP_CLASSES = ['lg:top-12 z-10', 'lg:top-16 z-20', 'lg:top-20 z-30'];
 
+/**
+ * Section C — Selected Work Sticky Stacking Project Deck (01 — 03).
+ *
+ * CRITICAL CSS STICKY RULE: Neither the section wrapper nor the stacking deck
+ * container uses `overflow-hidden` so `lg:sticky` cards pin and overlap smoothly
+ * as the visitor scrolls through the three featured projects.
+ */
 export const ProjectsSection = memo(function ProjectsSection() {
-  const [activeFilter, setActiveFilter] = useState<'all' | ProjectCategory>('all');
-  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
+  const [activeIndex, setActiveIndex] = useState<number>(0);
+  const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
+  const cardRefs = useRef<Array<HTMLDivElement | null>>([]);
 
-  const visibleProjects = filterProjectsByCategory(PROJECTS, activeFilter);
-  const selectedProject: ProjectItem | undefined = getProjectById(PROJECTS, selectedProjectId);
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('IntersectionObserver' in window)) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const idx = Number((entry.target as HTMLElement).dataset.cardIndex);
+            if (!Number.isNaN(idx)) {
+              setActiveIndex(idx);
+            }
+          }
+        }
+      },
+      { rootMargin: '-25% 0px -45% 0px', threshold: 0.1 },
+    );
+
+    cardRefs.current.forEach((node) => {
+      if (node) observer.observe(node);
+    });
+
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (!selectedProject) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setSelectedProjectId(null);
-      }
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSelectedProject(null);
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKey);
+    };
   }, [selectedProject]);
 
   return (
     <section
       id="work"
-      aria-labelledby="work-heading"
-      className="mx-auto w-full max-w-[1440px] px-3 py-16 sm:px-5 sm:py-24"
+      aria-labelledby="selected-work-heading"
+      className="mx-auto w-full max-w-[1440px] px-3 py-8 sm:px-5 lg:py-12"
     >
-      {/* Numbered Monospace Header + Filter Tabs */}
-      <RevealBlock>
-        <div className="mb-10 flex flex-col justify-between gap-6 border-b border-[#26262B] pb-8 lg:flex-row lg:items-end">
-          <div className="max-w-2xl">
-            <p className="font-mono text-[11px] font-medium tracking-[0.2em] text-[#A1A1AA] uppercase">
-              01 / SELECTED WORK
-            </p>
-            <h2
-              id="work-heading"
-              className="mt-3 text-3xl font-bold tracking-[-0.03em] text-[#F4F4F5] sm:text-5xl"
-            >
-              Engineered systems with verifiable outcomes.
-            </h2>
-          </div>
-
-          <div
-            role="tablist"
-            aria-label="Filter projects by category"
-            className="flex flex-wrap items-center gap-1.5"
-          >
-            {PROJECT_FILTERS.map((tab) => {
-              const active = activeFilter === tab.id;
-              return (
-                <motion.button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setActiveFilter(tab.id)}
-                  whileTap={{ scale: 0.96 }}
-                  className={`relative rounded-full px-4 py-2 font-mono text-[11px] tracking-[0.1em] uppercase transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    active
-                      ? 'text-[#111114]'
-                      : 'border border-[#26262B] bg-[#16161A] text-[#A1A1AA] hover:border-white/25 hover:text-[#F4F4F5]'
-                  }`}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="work-filter-pill"
-                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 rounded-full bg-[#F4F4F5]"
-                    />
-                  )}
-                  <span className="relative z-10 font-medium">{tab.label}</span>
-                </motion.button>
-              );
-            })}
-          </div>
-        </div>
-      </RevealBlock>
-
-      {/* Asymmetric Editorial Bento Grid */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {visibleProjects.map((project, index) => {
-          const isWide = activeFilter === 'all' && project.featuredSpan === 'wide';
-          const isCompact = activeFilter === 'all' && project.featuredSpan === 'compact';
-          const isFull = activeFilter !== 'all' || project.featuredSpan === 'full';
-
-          const colSpanClass = isFull
-            ? 'lg:col-span-12'
-            : isWide
-              ? 'lg:col-span-7'
-              : isCompact
-                ? 'lg:col-span-5'
-                : 'lg:col-span-6';
-
-          const isHorizontalCard = project.visualType === 'rift';
-
-          return (
-            <RevealBlock
-              key={project.id}
-              delay={index * 0.04}
-              yOffset={16}
-              className={colSpanClass}
-            >
-              <SpotlightCard
-                beamDelay={index * 1.9}
-                beamDuration={7.2}
-                className="group flex h-full flex-col overflow-hidden rounded-3xl border border-[#26262B] bg-[#16161A] transition-colors duration-300 hover:border-white/25"
+      {/* Rounded dark stage container — deliberately NO overflow-hidden so lg:sticky works */}
+      <div className="rounded-3xl border border-[#26262B] bg-[#141417] px-5 py-12 sm:px-8 sm:py-16 lg:px-12 lg:py-20">
+        {/* Section Header + Dynamic Right Counter */}
+        <RevealBlock>
+          <div className="flex flex-col gap-6 border-b border-white/10 pb-10 md:flex-row md:items-end md:justify-between">
+            <div>
+              <p className="font-mono text-[11px] font-medium tracking-[0.2em] text-[#8E8E93] uppercase">
+                SELECTED WORK / 01 — 03
+              </p>
+              <h2
+                id="selected-work-heading"
+                className="mt-4 text-4xl font-bold tracking-[-0.035em] text-[#F4F4F5] sm:text-5xl lg:text-[3.5rem]"
               >
-                <article
-                  data-cursor="expand"
-                  className={`relative z-10 flex h-full ${
-                    isHorizontalCard ? 'flex-col lg:grid lg:grid-cols-12' : 'flex-col'
-                  }`}
+                Ideas into systems.
+              </h2>
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#8E8E93] sm:text-base">
+                Three projects. Three different problems. One engineering mindset.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-3 self-start md:self-end">
+              <span className="font-mono text-xs tracking-[0.22em] text-[#F4F4F5] uppercase tabular-nums">
+                0{activeIndex + 1} <span className="text-[#52525B]">/</span> 0
+                {FEATURED_DECK_PROJECTS.length}
+              </span>
+            </div>
+          </div>
+        </RevealBlock>
+
+        {/* Sticky Stacking Project Deck (3 Cards) */}
+        <div
+          data-testid="sticky-project-deck"
+          className="mt-10 flex flex-col gap-8 lg:mt-14 lg:gap-12"
+        >
+          {FEATURED_DECK_PROJECTS.map((project, idx) => {
+            const mediaOnRight = idx === 1;
+            const stickyClass = STICKY_TOP_CLASSES[idx] ?? 'lg:top-28 z-30';
+            const cleanTitle = project.title.replace(/\.$/, '');
+
+            return (
+              <div
+                key={project.id}
+                ref={(el) => {
+                  cardRefs.current[idx] = el;
+                }}
+                data-card-index={idx}
+                data-cursor-label={`Explore / ${cleanTitle}`}
+                className={`lg:sticky ${stickyClass}`}
+              >
+                <SpotlightCard
+                  enableTilt={false}
+                  beamDelay={idx * 2.2}
+                  beamDuration={8.2}
+                  className="group rounded-3xl border border-[#26262B] bg-[#16161B] shadow-[0_24px_70px_rgba(0,0,0,0.58)] hover:border-white/20"
                 >
-                  {/* Visual Preview Frame */}
-                  <div className={isHorizontalCard ? 'lg:col-span-5' : ''}>
-                    <ProjectVisual type={project.visualType} />
-                  </div>
+                  <div className="grid grid-cols-1 lg:grid-cols-12 lg:min-h-[460px]">
+                    {/* Visual Mockup / Interactive System Frame */}
+                    <div
+                      className={`relative overflow-hidden border-b border-white/10 lg:col-span-6 lg:border-b-0 ${
+                        mediaOnRight
+                          ? 'lg:order-2 lg:border-l'
+                          : 'lg:order-1 lg:border-r'
+                      }`}
+                    >
+                      <ProjectVisual type={project.visualType} interactive />
+                    </div>
 
-                  {/* Card Body */}
-                  <div
-                    className={`flex flex-1 flex-col justify-between p-6 sm:p-7 ${
-                      isHorizontalCard ? 'lg:col-span-7' : ''
-                    }`}
-                  >
-                    <div>
-                      {/* Quiet Unboxed Editorial Metadata */}
-                      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] tracking-[0.14em] text-[#A1A1AA] uppercase">
-                        <span>{project.categoryLabel}</span>
-                        <span className="tabular-nums">{project.year}</span>
-                      </div>
-
-                      <div className="mt-3 flex items-start justify-between gap-4">
-                        <div>
-                          <h3 className="text-2xl font-bold tracking-tight text-[#F4F4F5] sm:text-[1.7rem]">
-                            {project.title}
-                          </h3>
-                          <p className="mt-1 text-sm font-medium text-amber-300/90">
-                            {project.subtitle}
+                    {/* Editorial Content Column */}
+                    <div
+                      className={`flex flex-col justify-between p-6 sm:p-8 lg:col-span-6 lg:p-10 ${
+                        mediaOnRight ? 'lg:order-1' : 'lg:order-2'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-4">
+                          <p className="font-mono text-[11px] font-medium tracking-[0.18em] text-[#8E8E93] uppercase">
+                            {project.categoryLabel}
                           </p>
+                          <span className="font-mono text-[11px] tracking-[0.16em] text-[#52525B] tabular-nums">
+                            {project.year}
+                          </span>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => setSelectedProjectId(project.id)}
-                          aria-label={`Inspect ${project.title} full highlights`}
-                          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#26262B] bg-[#0F0F12] text-[#F4F4F5] transition-all duration-300 group-hover:border-amber-400/50 group-hover:bg-[#F4F4F5] group-hover:text-[#111114] cursor-pointer"
-                        >
-                          <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
-                        </button>
+                        <h3 className="mt-5 text-3xl font-bold tracking-[-0.03em] text-[#F4F4F5] sm:text-4xl">
+                          {project.title}
+                        </h3>
+
+                        <p className="mt-4 text-sm leading-relaxed text-[#A1A1AA] sm:text-[15px]">
+                          {project.summary}
+                        </p>
+
+                        {/* Grounded Key Metrics Strip */}
+                        <div className="mt-6 grid grid-cols-3 gap-3 border-y border-white/10 py-4">
+                          {project.metrics.map((metric) => (
+                            <div key={metric.label} className="min-w-0">
+                              <AnimatedMetricValue
+                                value={metric.value}
+                                className="font-mono text-sm font-semibold text-[#F4F4F5] tabular-nums sm:text-base"
+                              />
+                              <p className="mt-0.5 truncate font-mono text-[10px] tracking-[0.1em] text-[#8E8E93] uppercase">
+                                {metric.label}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
                       </div>
 
-                      <p className="mt-4 text-sm leading-relaxed text-[#A1A1AA] sm:text-[15px]">
-                        {project.summary}
-                      </p>
+                      {/* Bottom Monospace Tags + Explore Project Action */}
+                      <div className="mt-7 flex flex-wrap items-center justify-between gap-4">
+                        <p className="font-mono text-[10px] tracking-[0.18em] text-[#8E8E93] uppercase">
+                          {project.tagsLine}
+                        </p>
 
-                      {/* Key Engineering Highlights from Resume */}
-                      <ul
-                        aria-label={`${project.title} key highlights`}
-                        className="mt-4 space-y-2 border-t border-[#26262B] pt-4"
-                      >
-                        {project.highlights.map((item) => (
-                          <li
-                            key={item}
-                            className="flex items-start gap-2.5 text-xs leading-relaxed text-zinc-300 sm:text-[13px]"
+                        <div className="flex flex-wrap items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedProject(project)}
+                            className="editorial-underline inline-flex items-center gap-1.5 text-sm font-semibold text-[#F4F4F5] transition-colors hover:text-amber-300 cursor-pointer whitespace-nowrap"
                           >
-                            <CheckCircle2
-                              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400"
-                              aria-hidden="true"
-                            />
-                            <span>{item}</span>
-                          </li>
-                        ))}
-                      </ul>
+                            <span>Explore project</span>
+                            <ArrowUpRight className="h-4 w-4 text-[#8E8E93]" aria-hidden="true" />
+                          </button>
 
-                      {/* Key Metrics Row */}
-                      <dl className="mt-5 grid grid-cols-2 gap-4 border-y border-[#26262B] py-4 sm:grid-cols-4">
-                        {project.metrics.map((metric) => (
-                          <div key={metric.label} className="flex flex-col-reverse">
-                            <dt className="mt-1 font-mono text-[10px] tracking-[0.08em] text-[#A1A1AA] uppercase">
-                              {metric.label}
-                            </dt>
-                            <AnimatedMetricValue
-                              as="dd"
-                              value={metric.value}
-                              className="font-mono text-lg font-semibold tracking-tight text-[#F4F4F5] tabular-nums"
-                            />
-                          </div>
-                        ))}
-                      </dl>
-                    </div>
+                          {project.githubUrl && (
+                            <a
+                              href={project.githubUrl}
+                              target="_blank"
+                              rel="noreferrer noopener"
+                              aria-label={`View ${cleanTitle} source on GitHub`}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-[#101014] text-[#A1A1AA] transition-colors hover:border-white/35 hover:text-[#F4F4F5]"
+                            >
+                              <Github className="h-3.5 w-3.5" aria-hidden="true" />
+                            </a>
+                          )}
 
-                    {/* Footer: Tech Stack & Links */}
-                    <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                      <div
-                        className="flex flex-wrap items-center gap-1.5"
-                        aria-label={`${project.title} tech stack`}
-                      >
-                        {project.techStack.map((tech) => (
-                          <span
-                            key={tech}
-                            className="rounded-full border border-[#26262B] bg-[#0F0F12] px-2.5 py-1 font-mono text-[10px] tracking-wide text-zinc-300"
-                          >
-                            {tech}
-                          </span>
-                        ))}
-                      </div>
-
-                      <div className="flex shrink-0 items-center gap-3">
-                        {isValidDestinationUrl(project.liveUrl) && (
-                          <a
-                            href={project.liveUrl}
-                            target="_blank"
-                            rel="noreferrer noopener"
-                            className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F4F5] px-4 py-2 text-xs font-semibold text-[#111114] transition-colors hover:bg-white whitespace-nowrap shrink-0"
-                          >
-                            <span>Live Demo</span>
-                            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                          </a>
-                        )}
-                        {isValidDestinationUrl(project.githubUrl) && (
-                          <a
-                            href={project.githubUrl}
-                            target="_blank"
-                            rel="noreferrer noopener"
-                            className="inline-flex items-center gap-1.5 rounded-full border border-[#26262B] bg-[#0F0F12] px-4 py-2 text-xs font-medium text-[#F4F4F5] transition-colors hover:border-white/30 hover:bg-[#1C1C22] whitespace-nowrap shrink-0"
-                          >
-                            <Github className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>GitHub</span>
-                          </a>
-                        )}
+                          {project.liveUrl && (
+                            <a
+                              href={project.liveUrl}
+                              target="_blank"
+                              rel="noreferrer noopener"
+                              aria-label={`Open ${cleanTitle} live link`}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-[#101014] text-[#A1A1AA] transition-colors hover:border-amber-400/50 hover:text-amber-300"
+                            >
+                              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                            </a>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>
-                </article>
-              </SpotlightCard>
-            </RevealBlock>
-          );
-        })}
+                </SpotlightCard>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       {/* Project Architecture Lightbox Modal */}
@@ -262,95 +228,105 @@ export const ProjectsSection = memo(function ProjectsSection() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
-            onClick={() => setSelectedProjectId(null)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/86 p-4"
+            transition={{ duration: 0.16 }}
             role="dialog"
             aria-modal="true"
             aria-labelledby="project-modal-title"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 sm:p-6"
+            onClick={() => setSelectedProject(null)}
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 14 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.97, y: 10 }}
+              initial={{ opacity: 0, y: 18, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.98 }}
               transition={{ duration: 0.24, ease: EDITORIAL_EASE }}
-              onClick={(e) => e.stopPropagation()}
-              className="group max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-[#26262B] bg-[#16161A] shadow-2xl"
+              onClick={(event) => event.stopPropagation()}
+              className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-[#26262B] bg-[#141417] p-6 sm:p-8"
             >
-              <div className="flex items-start justify-between gap-4 border-b border-[#26262B] px-6 py-5">
+              <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-5">
                 <div>
-                  <p className="font-mono text-[10px] tracking-[0.18em] text-[#A1A1AA] uppercase">
-                    {selectedProject.categoryLabel} · {selectedProject.year}
+                  <p className="font-mono text-[10px] tracking-[0.2em] text-amber-400 uppercase">
+                    {selectedProject.categoryLabel}
                   </p>
                   <h3
                     id="project-modal-title"
-                    className="mt-1 text-2xl font-bold tracking-tight text-[#F4F4F5]"
+                    className="mt-2 text-2xl font-bold tracking-tight text-[#F4F4F5] sm:text-3xl"
                   >
                     {selectedProject.title}
                   </h3>
-                  <p className="mt-0.5 text-sm text-amber-300">{selectedProject.subtitle}</p>
+                  <p className="mt-1 text-sm text-[#8E8E93]">{selectedProject.subtitle}</p>
                 </div>
+
                 <button
                   type="button"
-                  onClick={() => setSelectedProjectId(null)}
+                  onClick={() => setSelectedProject(null)}
                   aria-label="Close project details"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#26262B] bg-[#0F0F12] text-[#A1A1AA] transition-colors hover:border-white/30 hover:text-[#F4F4F5] cursor-pointer"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-[#1C1C21] text-[#F4F4F5] transition-colors hover:border-white/35 cursor-pointer"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
 
-              <ProjectVisual type={selectedProject.visualType} />
+              <div className="mt-6 overflow-hidden rounded-2xl border border-white/10">
+                <ProjectVisual type={selectedProject.visualType} interactive />
+              </div>
 
-              <div className="space-y-6 p-6">
-                <p className="text-sm leading-relaxed text-[#A1A1AA]">
-                  {selectedProject.summary}
+              <p className="mt-6 text-sm leading-relaxed text-[#D4D4D8] sm:text-base">
+                {selectedProject.summary}
+              </p>
+
+              <div className="mt-6">
+                <p className="font-mono text-[10px] tracking-[0.18em] text-[#8E8E93] uppercase">
+                  ENGINEERING HIGHLIGHTS
                 </p>
+                <ul className="mt-3 space-y-2.5 text-sm leading-relaxed text-[#A1A1AA]">
+                  {selectedProject.highlights.map((item) => (
+                    <li key={item} className="flex items-start gap-2.5">
+                      <span
+                        aria-hidden="true"
+                        className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400"
+                      />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
 
-                <div>
-                  <h4 className="font-mono text-[11px] font-medium tracking-[0.16em] text-[#F4F4F5] uppercase">
-                    Verified Architecture & Highlights
-                  </h4>
-                  <ul className="mt-3 space-y-2.5">
-                    {selectedProject.highlights.map((item) => (
-                      <li
-                        key={item}
-                        className="flex items-start gap-2.5 text-sm leading-relaxed text-zinc-300"
-                      >
-                        <CheckCircle2
-                          className="mt-0.5 h-4 w-4 shrink-0 text-amber-400"
-                          aria-hidden="true"
-                        />
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+              <div className="mt-6 flex flex-wrap gap-2 border-t border-white/10 pt-5">
+                {selectedProject.techStack.map((tech) => (
+                  <span
+                    key={tech}
+                    className="rounded-full border border-white/10 bg-[#0D0D0F] px-3 py-1 font-mono text-[10px] tracking-[0.12em] text-[#A1A1AA] uppercase"
+                  >
+                    {tech}
+                  </span>
+                ))}
+              </div>
 
-                <div className="flex flex-wrap items-center gap-3 border-t border-[#26262B] pt-5">
-                  {isValidDestinationUrl(selectedProject.liveUrl) && (
-                    <a
-                      href={selectedProject.liveUrl}
-                      target="_blank"
-                      rel="noreferrer noopener"
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F4F5] px-5 py-2.5 text-xs font-semibold text-[#111114] transition-colors hover:bg-white"
-                    >
-                      <span>Open Live Demo</span>
-                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </a>
-                  )}
-                  {isValidDestinationUrl(selectedProject.githubUrl) && (
-                    <a
-                      href={selectedProject.githubUrl}
-                      target="_blank"
-                      rel="noreferrer noopener"
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[#26262B] bg-[#0F0F12] px-5 py-2.5 text-xs font-medium text-[#F4F4F5] transition-colors hover:border-white/30"
-                    >
-                      <Github className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>View Source on GitHub</span>
-                    </a>
-                  )}
-                </div>
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                {selectedProject.githubUrl && (
+                  <a
+                    href={selectedProject.githubUrl}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="inline-flex items-center gap-2 rounded-full bg-[#F4F4F5] px-5 py-2.5 text-xs font-semibold text-[#111114] transition-colors hover:bg-white"
+                  >
+                    <Github className="h-4 w-4" aria-hidden="true" />
+                    <span>View Repository</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                )}
+                {selectedProject.liveUrl && (
+                  <a
+                    href={selectedProject.liveUrl}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-[#101014] px-5 py-2.5 text-xs font-semibold text-[#F4F4F5] transition-colors hover:border-amber-400/50 hover:text-amber-300"
+                  >
+                    <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                    <span>Open Live Project</span>
+                  </a>
+                )}
               </div>
             </motion.div>
           </motion.div>

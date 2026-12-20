@@ -4,13 +4,17 @@ import {
   ABOUT_TABS,
   ACHIEVEMENTS,
   ARCHIVE_FRAMES,
+  CLASSROOM_ACHIEVEMENTS,
   EDUCATION,
   EXPERIENCE,
+  FEATURED_DECK_PROJECTS,
+  FUTURE_CONCEPTS,
   HACKATHONS,
   HERO_METRICS,
   PERSONAL_INFO,
   PROJECTS,
   SKILL_GROUPS,
+  TOOLKIT_ITEMS,
 } from '../data';
 import {
   filterPaletteCommands,
@@ -158,3 +162,27 @@ test('filterPaletteCommands filters by label, group, and keywords case-insensiti
   assert.equal(filterPaletteCommands(sample, 'contact')[0].id, '2');
   assert.equal(filterPaletteCommands(sample, 'unknown').length, 0);
 });
+
+test('editorial sticky deck, future lab, frameless 3x2 toolkit, and classroom achievements are complete and valid', () => {
+  assert.equal(FEATURED_DECK_PROJECTS.length, 3);
+  assert.deepEqual(
+    FEATURED_DECK_PROJECTS.map((p) => p.index),
+    ['01', '02', '03'],
+  );
+  for (const project of FEATURED_DECK_PROJECTS) {
+    if (project.githubUrl) assert.equal(isValidDestinationUrl(project.githubUrl), true);
+    if (project.liveUrl) assert.equal(isValidDestinationUrl(project.liveUrl), true);
+  }
+
+  assert.equal(FUTURE_CONCEPTS.length, 3);
+  for (const concept of FUTURE_CONCEPTS) {
+    if (concept.githubUrl) assert.equal(isValidDestinationUrl(concept.githubUrl), true);
+  }
+
+  assert.equal(TOOLKIT_ITEMS.length, 6);
+  assert.ok(CLASSROOM_ACHIEVEMENTS.length >= 5);
+  for (const item of CLASSROOM_ACHIEVEMENTS) {
+    if (item.url) assert.equal(isValidDestinationUrl(item.url), true);
+  }
+});
+

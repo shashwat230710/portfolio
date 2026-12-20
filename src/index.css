@@ -6,14 +6,14 @@
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-canvas: #0F0F12;
+  --color-canvas: #0D0D0F;
   --color-panel: #121215;
-  --color-surface: #16161A;
+  --color-surface: #141417;
   --color-border-subtle: #26262B;
   --color-light-surface: #F4F4F5;
   --color-light-muted: #E8E8EC;
   --color-ink-light: #F4F4F5;
-  --color-ink-muted: #A1A1AA;
+  --color-ink-muted: #8E8E93;
   --color-ink-dark: #111114;
   --color-ink-dark-muted: #52525B;
   --color-amber-rim: #F59E0B;
@@ -21,12 +21,18 @@
 
 @layer base {
   html {
-    background-color: #0f0f12;
+    background-color: #0d0d0f;
     color: #f4f4f5;
     font-family: var(--font-sans);
     scroll-behavior: smooth;
-    scroll-padding-top: 2.5rem;
+    scroll-padding-top: 2rem;
     color-scheme: dark;
+  }
+
+  body {
+    background-color: #0d0d0f;
+    color: #f4f4f5;
+    overflow-x: clip;
   }
 
   h1,
@@ -58,7 +64,6 @@
    GPU-COMPOSITED LIVE MOTION SYSTEM (transform & opacity ONLY -> locked 60fps)
    ============================================================================ */
 
-/* Compositor-only editorial spotlight container */
 .spotlight-surface {
   position: relative;
   transform-style: preserve-3d;
@@ -76,8 +81,8 @@
   z-index: 1;
   background: radial-gradient(
     circle,
-    rgba(245, 158, 11, 0.13) 0%,
-    rgba(245, 158, 11, 0.04) 36%,
+    rgba(245, 158, 11, 0.12) 0%,
+    rgba(245, 158, 11, 0.035) 36%,
     transparent 68%
   );
   transform: translate3d(-999px, -999px, 0);
@@ -96,13 +101,13 @@
     opacity: 0;
   }
   12% {
-    opacity: 0.9;
+    opacity: 0.85;
   }
   50% {
-    opacity: 0.95;
+    opacity: 0.9;
   }
   88% {
-    opacity: 0.8;
+    opacity: 0.75;
   }
   100% {
     transform: translate3d(260%, 0, 0);
@@ -114,7 +119,7 @@
   position: absolute;
   top: 0;
   left: 0;
-  width: 42%;
+  width: 40%;
   height: 1px;
   pointer-events: none;
   z-index: 20;
@@ -122,8 +127,8 @@
     90deg,
     transparent 0%,
     rgba(245, 158, 11, 0.15) 22%,
-    rgba(251, 191, 36, 0.85) 50%,
-    rgba(255, 255, 255, 0.7) 58%,
+    rgba(251, 191, 36, 0.82) 50%,
+    rgba(255, 255, 255, 0.65) 58%,
     rgba(245, 158, 11, 0.15) 78%,
     transparent 100%
   );
@@ -132,15 +137,15 @@
   will-change: transform, opacity;
 }
 
-/* Constant warm ambient breathing aura (Hero & Footer horizon) */
+/* Constant warm ambient breathing aura */
 @keyframes aura-breathe {
   0%,
   100% {
     transform: scale(0.95) translate3d(0, 0, 0);
-    opacity: 0.76;
+    opacity: 0.78;
   }
   50% {
-    transform: scale(1.08) translate3d(0, -6px, 0);
+    transform: scale(1.07) translate3d(0, -6px, 0);
     opacity: 1;
   }
 }
@@ -174,10 +179,10 @@
     opacity: 0;
   }
   74% {
-    opacity: 0.55;
+    opacity: 0.5;
   }
   92% {
-    opacity: 0.45;
+    opacity: 0.4;
   }
   100% {
     transform: translate3d(280%, 0, 0) skewX(-22deg);
@@ -201,18 +206,17 @@
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(255, 255, 255, 0.42),
+    rgba(255, 255, 255, 0.4),
     transparent
   );
-  animation: cta-glint 5.5s ease-in-out infinite;
+  animation: cta-glint 5.8s ease-in-out infinite;
   will-change: transform, opacity;
 }
 
 /* ============================================================================
-   CONSTANTLY LIVE PROJECT SCHEMATIC ANIMATIONS (100% GPU compositor-only)
+   LIVE PROJECT SCHEMATIC ANIMATIONS (100% GPU compositor-only)
    ============================================================================ */
 
-/* Horizontal scanline sweep across schematic frames */
 @keyframes schematic-scan {
   0% {
     transform: translate3d(-100%, 0, 0);
@@ -235,7 +239,6 @@
   will-change: transform, opacity;
 }
 
-/* Beacon-AI: live signal packet traveling along horizontal pipeline */
 @keyframes packet-travel-x {
   0% {
     transform: translate3d(0, 0, 0) scale(0.75);
@@ -256,23 +259,22 @@
 }
 
 .animate-packet-x {
-  animation: packet-travel-x var(--packet-dur, 2.4s) cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  animation: packet-travel-x var(--packet-dur, 2.3s) cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
   animation-delay: var(--packet-delay, 0s);
   will-change: transform, opacity;
 }
 
-/* Expanding sonar / telemetry pulse ring (transform + opacity only) */
 @keyframes sonar-ring {
   0% {
     transform: scale(0.75);
     opacity: 0.85;
   }
   75% {
-    transform: scale(2.3);
+    transform: scale(2.35);
     opacity: 0;
   }
   100% {
-    transform: scale(2.3);
+    transform: scale(2.35);
     opacity: 0;
   }
 }
@@ -283,7 +285,6 @@
   will-change: transform, opacity;
 }
 
-/* Sequential route node cascade pulse (ARGOS polar waypoints) */
 @keyframes waypoint-cascade {
   0%,
   100% {
@@ -302,29 +303,6 @@
 
 .animate-waypoint-cascade {
   animation: waypoint-cascade 2.8s ease-in-out infinite;
-  will-change: transform, opacity;
-}
-
-/* Rift-Mart vertical subtle retro CRT scan bar */
-@keyframes crt-scan-y {
-  0% {
-    transform: translate3d(0, -100%, 0);
-    opacity: 0;
-  }
-  15% {
-    opacity: 0.45;
-  }
-  85% {
-    opacity: 0.45;
-  }
-  100% {
-    transform: translate3d(0, 620%, 0);
-    opacity: 0;
-  }
-}
-
-.animate-crt-scan {
-  animation: crt-scan-y 5.2s linear infinite;
   will-change: transform, opacity;
 }
 
@@ -367,27 +345,21 @@
 .animate-marquee {
   display: flex;
   width: max-content;
-  animation: marquee-scroll 40s linear infinite;
+  animation: marquee-scroll 38s linear infinite;
   will-change: transform;
   backface-visibility: hidden;
 }
 
-.animate-marquee-fast {
+.animate-marquee-statement {
   display: flex;
   width: max-content;
-  animation: marquee-scroll 30s linear infinite;
+  animation: marquee-scroll 26s linear infinite;
   will-change: transform;
   backface-visibility: hidden;
-}
-
-.animate-marquee.marquee-reverse,
-.animate-marquee-fast.marquee-reverse {
-  animation-direction: reverse;
 }
 
 .marquee-group:hover .animate-marquee,
-.marquee-group:hover .animate-marquee-fast,
-.marquee-paused {
+.marquee-group:hover .animate-marquee-statement {
   animation-play-state: paused;
 }
 
@@ -396,7 +368,7 @@
     scroll-behavior: auto;
   }
   .animate-marquee,
-  .animate-marquee-fast,
+  .animate-marquee-statement,
   .card-border-beam,
   .animate-aura-breathe,
   .animate-gentle-float,
@@ -404,8 +376,7 @@
   .animate-schematic-scan,
   .animate-packet-x,
   .animate-sonar-ring,
-  .animate-waypoint-cascade,
-  .animate-crt-scan {
+  .animate-waypoint-cascade {
     animation: none;
   }
 }

@@ -2,11 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { NAV_LINKS } from './data';
 import { Hero } from './components/Hero';
-import { KineticRibbon } from './components/KineticRibbon';
+import { ContextSection } from './components/ContextSection';
 import { ProjectsSection } from './components/ProjectsSection';
-import { SkillsSection } from './components/SkillsSection';
-import { ExperienceSection } from './components/ExperienceSection';
-import { PersonalArchiveStrip } from './components/PersonalArchiveStrip';
+import { FutureSystemsSection } from './components/FutureSystemsSection';
+import { ToolkitSection } from './components/ToolkitSection';
+import { StatementMarquee } from './components/StatementMarquee';
+import { AchievementsSection } from './components/AchievementsSection';
 import { AboutSection } from './components/AboutSection';
 import { ContactFooter } from './components/ContactFooter';
 import { FloatingDock } from './components/FloatingDock';
@@ -110,7 +111,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-[#0F0F12] text-[#F4F4F5]">
+      <div className="min-h-screen bg-[#0D0D0F] text-[#F4F4F5]">
         <ScrollProgressBar />
         <CustomCursor />
 
@@ -122,17 +123,35 @@ export default function App() {
         </a>
 
         <main id="main-content">
+          {/* A. Hero Section (100vh Asymmetric Split Bento) */}
           <Hero
             onOpenMenu={handleOpenMenu}
             onOpenResume={handleOpenResume}
           />
-          <KineticRibbon />
+
+          {/* B. Editorial Context Statement */}
+          <ContextSection />
+
+          {/* C. Selected Work — Sticky Stacking Project Deck (01 — 03) */}
           <ProjectsSection />
-          <SkillsSection />
-          <ExperienceSection />
-          <PersonalArchiveStrip />
+
+          {/* D. Future Systems / Concepts ("Next in the lab.") */}
+          <FutureSystemsSection />
+
+          {/* E. The Toolkit (3x2 Frameless Hairline Grid) */}
+          <ToolkitSection />
+
+          {/* F. Statement Marquee Band ("BUILD. QUESTION. REPEAT.") */}
+          <StatementMarquee />
+
+          {/* G. Achievements & Editorial Visual ("Beyond the classroom.") */}
+          <AchievementsSection />
+
+          {/* H. About Section ("05 / THE PERSON BEHIND THE WORK") */}
           <AboutSection />
-          <ContactFooter />
+
+          {/* I. Oversized Statement Footer ("LET'S TALK.") */}
+          <ContactFooter onOpenResume={handleOpenResume} />
         </main>
 
         <FloatingDock

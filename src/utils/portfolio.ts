@@ -143,10 +143,10 @@ export function getSkillConnections(skill: string): SkillConnection[] {
     matches.push({ label: 'Krish Naik DS, ML & DL Certificates', sectionHref: '#about', kind: 'Achievement' });
   }
   if (normalized.includes('doubleml')) {
-    matches.push({ label: 'Infotact Solutions (EconoCausal Dynamic Pricing)', sectionHref: '#experience', kind: 'Experience' });
+    matches.push({ label: 'Infotact Solutions (EconoCausal Dynamic Pricing)', sectionHref: '#achievements', kind: 'Experience' });
   }
   if (normalized.includes('scikit')) {
-    matches.push({ label: 'Infotact Solutions (Reproducible ML Pipelines)', sectionHref: '#experience', kind: 'Experience' });
+    matches.push({ label: 'Infotact Solutions (Reproducible ML Pipelines)', sectionHref: '#achievements', kind: 'Experience' });
     matches.push({ label: 'Beacon-AI (TF-IDF/Stylometric Ensemble · 93.4%)', sectionHref: '#work', kind: 'Project' });
   }
   if (normalized.includes('rest api')) {
@@ -155,7 +155,7 @@ export function getSkillConnections(skill: string): SkillConnection[] {
   }
   if (normalized.includes('python')) {
     matches.push({ label: 'ARGOS (PyTorch, ONNX, LightGBM & Routing)', sectionHref: '#work', kind: 'Project' });
-    matches.push({ label: 'Infotact Solutions (DoubleML & TerraSpectra)', sectionHref: '#experience', kind: 'Experience' });
+    matches.push({ label: 'Infotact Solutions (DoubleML & TerraSpectra)', sectionHref: '#achievements', kind: 'Experience' });
     matches.push({ label: 'HackerRank 5-Star Python Badge', sectionHref: '#about', kind: 'Achievement' });
   }
   if (normalized === 'c++') {
@@ -177,7 +177,7 @@ export function getSkillConnections(skill: string): SkillConnection[] {
     matches.push({ label: 'RAG, Embeddings & GenAI Applications', sectionHref: '#top', kind: 'Core Focus' });
   }
   if (normalized.includes('pandas') || normalized.includes('numpy')) {
-    matches.push({ label: 'Infotact Solutions (Feature Engineering & Eval)', sectionHref: '#experience', kind: 'Experience' });
+    matches.push({ label: 'Infotact Solutions (Feature Engineering & Eval)', sectionHref: '#achievements', kind: 'Experience' });
     matches.push({ label: 'ARGOS & Beacon-AI Data Pipelines', sectionHref: '#work', kind: 'Project' });
   }
   if (normalized.includes('fastapi') || normalized.includes('flask')) {

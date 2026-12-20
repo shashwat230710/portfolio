@@ -20,6 +20,7 @@ export type ProjectCategory = 'ai-ml' | 'systems' | 'hackathon';
 
 export interface ProjectItem {
   id: string;
+  index: string;
   title: string;
   subtitle: string;
   category: ProjectCategory;
@@ -29,10 +30,37 @@ export interface ProjectItem {
   highlights: string[];
   metrics: ProjectMetric[];
   techStack: string[];
+  tagsLine: string;
   githubUrl?: string;
   liveUrl?: string;
-  visualType: 'beacon' | 'argos' | 'rift';
+  visualType: 'argos' | 'rag' | 'terraspectra' | 'beacon' | 'rift';
   featuredSpan: 'wide' | 'compact' | 'full';
+}
+
+export interface FutureConceptItem {
+  id: string;
+  eyebrow: string;
+  title: string;
+  summary: string;
+  architecturePoints: string[];
+  stack: string[];
+  githubUrl?: string;
+}
+
+export interface ToolkitRowItem {
+  id: string;
+  category: string;
+  description: string;
+  skills: string[];
+}
+
+export interface ClassroomAchievementItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  year: string;
+  category: string;
+  url?: string;
 }
 
 export interface ExperienceItem {
@@ -102,25 +130,27 @@ export interface ArchiveFrameItem {
 }
 
 export const NAV_LINKS: NavLinkItem[] = [
-  { id: 'work', label: 'Work', href: '#work', index: '01' },
-  { id: 'expertise', label: 'Expertise', href: '#expertise', index: '02' },
-  { id: 'experience', label: 'Experience', href: '#experience', index: '03' },
-  { id: 'archive', label: 'Archive', href: '#archive', index: '04' },
-  { id: 'about', label: 'About', href: '#about', index: '05' },
-  { id: 'contact', label: 'Contact', href: '#contact', index: '06' },
+  { id: 'context', label: 'Context', href: '#context', index: '01' },
+  { id: 'work', label: 'Work', href: '#work', index: '02' },
+  { id: 'lab', label: 'Engineering Lab', href: '#lab', index: '03' },
+  { id: 'expertise', label: 'Skills', href: '#expertise', index: '04' },
+  { id: 'achievements', label: 'Achievements', href: '#achievements', index: '05' },
+  { id: 'about', label: 'About', href: '#about', index: '06' },
+  { id: 'contact', label: 'Contact', href: '#contact', index: '07' },
 ];
 
 export const HERO_NAV_LINKS: NavLinkItem[] = [
-  { id: 'work', label: 'Work', href: '#work', index: '01' },
-  { id: 'about', label: 'About', href: '#about', index: '05' },
-  { id: 'expertise', label: 'Expertise', href: '#expertise', index: '02' },
-  { id: 'contact', label: 'Contact', href: '#contact', index: '06' },
+  { id: 'work', label: 'Work', href: '#work', index: '02' },
+  { id: 'about', label: 'About', href: '#about', index: '06' },
+  { id: 'expertise', label: 'Expertise', href: '#expertise', index: '04' },
+  { id: 'contact', label: 'Contact', href: '#contact', index: '07' },
 ];
 
 export const DOCK_LINKS: NavLinkItem[] = [
-  { id: 'work', label: 'Work', href: '#work', index: '01' },
-  { id: 'about', label: 'About', href: '#about', index: '05' },
-  { id: 'contact', label: 'Contact', href: '#contact', index: '06' },
+  { id: 'work', label: 'Work', href: '#work', index: '02' },
+  { id: 'expertise', label: 'Toolkit', href: '#expertise', index: '04' },
+  { id: 'about', label: 'About', href: '#about', index: '06' },
+  { id: 'contact', label: 'Contact', href: '#contact', index: '07' },
 ];
 
 export const PERSONAL_INFO = {
@@ -128,19 +158,23 @@ export const PERSONAL_INFO = {
   lastName: 'Shukla',
   name: 'Shashwat Shukla',
   initials: 'SS',
-  tagline: 'ENGINEERING INTELLIGENT SYSTEMS INTO REALITY.',
+  tagline: 'ENGINEERING IDEAS INTO REALITY.',
   motto: 'INTELLIGENCE, APPLIED.',
-  roleShort: 'AI/ML ENGINEER · GENAI & LLM APPLICATIONS',
+  roleShort: 'AI/ML & FULL-STACK ENGINEER',
   roleLineOne: 'AI/ML Engineer',
-  roleLineTwo: 'GenAI & LLM Applications',
-  headline: 'AI/ML Engineer | GenAI & LLM Applications',
-  introHeadline: 'I build end-to-end AI, GenAI, and multimodal ML systems.',
-  introSubtextLineOne: 'Python, FastAPI, LangChain, PyTorch/TensorFlow & ONNX Runtime.',
-  introSubtextLineTwo: 'Skilled in RAG, LLMs, NLP, media forensics & geospatial routing.',
-  location: 'Navi Mumbai, India',
-  focusAreas: ['GenAI & LLMs', 'Multimodal Forensics', 'ONNX & PyTorch', 'Geospatial Routing'],
-  educationCompact: 'B.TECH. CSE · A. C. PATIL COLLEGE, UNIVERSITY OF MUMBAI · 2027',
-  bio: 'Final-year Computer Science Engineering student specializing in AI/ML and Generative AI, with hands-on experience building end-to-end AI applications using Python, FastAPI, LangChain, TensorFlow/PyTorch, and Hugging Face. Skilled in RAG, LLMs, NLP, embeddings, vector search, and REST APIs, with production-grade projects in 5-modality misinformation detection and ONNX-accelerated geospatial route planning.',
+  roleLineTwo: 'Full-Stack Developer',
+  headline: 'AI/ML & Full-Stack Engineer',
+  introHeadline: 'I build intelligent systems and turn complex ideas into real-world AI products.',
+  introSubtextLineOne: 'Thoughtfully engineered. Built with purpose.',
+  introSubtextLineTwo: '',
+  location: 'NAVI MUMBAI, INDIA',
+  locationDisplay: 'Navi Mumbai, India',
+  focusAreas: ['Applied AI', 'Robotics', 'Full-Stack Systems', 'Computer Vision'],
+  educationCompact: 'B.TECH · CSE (AI & ML) / ACPCE, MUMBAI UNIVERSITY · 2023–27',
+  degreeLine: 'A. C. PATIL COLLEGE OF ENGINEERING / B.TECH CSE (AI & ML) · 2023–2027',
+  bio: 'Final-year Computer Science Engineering student at A. C. Patil College of Engineering specializing in applied AI, computer vision, RAG pipelines, and full-stack software engineering. From polar maritime routing and multi-spectral crop forecasting to agentic LLM workflows, I ship end-to-end systems backed by measurable engineering rigor.',
+  contextParagraph:
+    'I focus on the intersection of applied AI, computer vision, retrieval-augmented generation (RAG), and full-stack systems engineering—translating research models into resilient APIs, geospatial engines, and high-craft interactive interfaces built for real-world constraints.',
   email: 'shashwatxiia1415@gmail.com',
   phone: '+91-7268078511',
   phoneHref: 'tel:+91-7268078511',
@@ -151,6 +185,7 @@ export const PERSONAL_INFO = {
   leetcodeUrl: 'https://leetcode.com/u/clove2307/',
   hackerrankUrl: 'https://www.hackerrank.com/profile/shashwatxiia1415',
   avatarUrl: '/assets/aistudio/1699796255944_aa121a6f.jpg',
+  archivePhotoUrl: '/src/assets/images/editorial_archive_lab_1797764801855.jpg',
   resumePdfUrl: '/assets/aistudio/Shashwat_Shukla_-Resume__2__f6103787.pdf',
   resumeDownloadName: 'Shashwat_Shukla_Resume.pdf',
 };
@@ -178,9 +213,231 @@ export const HERO_METRICS: HeroMetric[] = [
   },
 ];
 
+/**
+ * Sticky Stacking Project Deck (01 — 03)
+ */
+export const FEATURED_DECK_PROJECTS: ProjectItem[] = [
+  {
+    id: 'argos',
+    index: '01',
+    title: 'ARGOS.',
+    subtitle: 'AI & Maritime Routing Decision-Support System',
+    category: 'systems',
+    categoryLabel: '01 / AI & MARITIME ROUTING',
+    year: '2026',
+    summary:
+      'Antarctic maritime navigation decision-support system integrating 72-hour sea-ice concentration forecasting, dynamical iceberg drift modeling, and 4D spatiotemporal A* routing backed by ONNX Runtime acceleration.',
+    highlights: [
+      'Engineered a 5-member Attention U-Net + ConvGRU sea-ice forecaster (ONNX) achieving 3.54% 7-day MAE (+34.0% skill vs. climatology) and 90.3% conformal coverage.',
+      'Built a Sentinel-1 SAR iceberg detector (ResNet-34 U-Net + LightGBM) reaching 0.965 F1 (>1 km open water) and 1.41 s full-scene inference (2.97× tile speedup).',
+      'Implemented time-dependent Theta* + D* Lite ensemble routing (CVaR) achieving a 75% win rate, -13.4 h mean voyage time, 0 iceberg exposures, and 14 ms mid-day replans.',
+    ],
+    metrics: [
+      { value: '3.54%', label: '7-Day Sea-Ice MAE' },
+      { value: '0.965 F1', label: 'SAR Iceberg (>1 km)' },
+      { value: '14 ms', label: 'Mid-Day Replan' },
+    ],
+    techStack: ['Python', 'PyTorch', 'ONNX Runtime', 'A* / Theta* Routing', 'REST API', 'Full-Stack'],
+    tagsLine: 'PYTHON · A* ROUTING · FULL-STACK',
+    githubUrl: 'https://github.com/shashwat230710/ARGOS',
+    liveUrl: 'https://argos-polar.vercel.app/',
+    visualType: 'argos',
+    featuredSpan: 'wide',
+  },
+  {
+    id: 'rag-document-qa',
+    index: '02',
+    title: 'RAG-Document-Q-A.',
+    subtitle: 'End-to-End Retrieval-Augmented Generation Platform',
+    category: 'ai-ml',
+    categoryLabel: '02 / GENERATIVE AI',
+    year: '2026',
+    summary:
+      'End-to-end document question-answering system powered by FastAPI, LangChain, Hugging Face embeddings, ChromaDB vector search, and OpenAI LLMs for grounded multi-document synthesis.',
+    highlights: [
+      'Built modular PDF/document ingestion, semantic chunking, and dense embedding pipelines using LangChain and Hugging Face Transformers.',
+      'Indexed vector representations inside ChromaDB for low-latency semantic top-k retrieval paired with source-grounded LLM generation.',
+      'Exposed clean FastAPI REST endpoints for document upload, vector indexing, and low-latency contextual question answering.',
+    ],
+    metrics: [
+      { value: 'FastAPI', label: 'Async REST Layer' },
+      { value: 'ChromaDB', label: 'Vector Retrieval' },
+      { value: 'LangChain', label: 'RAG Orchestration' },
+    ],
+    techStack: ['FastAPI', 'LangChain', 'Hugging Face', 'ChromaDB', 'OpenAI LLMs', 'Python'],
+    tagsLine: 'FASTAPI · LANGCHAIN · CHROMADB',
+    githubUrl: 'https://github.com/shashwat230710',
+    visualType: 'rag',
+    featuredSpan: 'compact',
+  },
+  {
+    id: 'terraspectra-econocausal',
+    index: '03',
+    title: 'TerraSpectra & EconoCausal.',
+    subtitle: 'Hyperspectral Crop Forecasting & Causal Dynamic Pricing',
+    category: 'ai-ml',
+    categoryLabel: '03 / COMPUTER VISION & ANALYTICS',
+    year: '2026',
+    summary:
+      'Hyperspectral crop disease forecasting and causal dynamic budget optimization engineered during the Data Science & ML internship at Infotact Solutions.',
+    highlights: [
+      'Engineered end-to-end machine learning pipelines across EconoCausal and TerraSpectra combining Double Machine Learning (DML) for causal dynamic pricing with multi-spectral modeling.',
+      'Built early-stage crop disease forecasting models over multi-spectral bands to detect vegetative stress prior to visible field degradation.',
+      'Standardized reproducible data preprocessing, feature engineering, and validation tracking workflows in Python and Scikit-learn.',
+    ],
+    metrics: [
+      { value: 'DoubleML', label: 'Causal Elasticity' },
+      { value: 'Spectral', label: 'Early Crop Stress' },
+      { value: 'Infotact', label: 'Production ML Role' },
+    ],
+    techStack: ['PyTorch', 'DoubleML', 'Scikit-learn', 'React', 'Python', 'Multi-Spectral CV'],
+    tagsLine: 'PYTORCH · REACT · CAUSAL ML',
+    liveUrl: 'https://infotact.in/',
+    visualType: 'terraspectra',
+    featuredSpan: 'full',
+  },
+];
+
+/**
+ * Future Systems / Concepts ("Next in the lab.")
+ */
+export const FUTURE_CONCEPTS: FutureConceptItem[] = [
+  {
+    id: 'model-lifecycle-engine',
+    eyebrow: '01 / MLOps / PIPELINE',
+    title: 'Model Lifecycle Engine.',
+    summary:
+      'Automated tracking, drift monitoring, and CI/CD using MLflow, Evidently AI, Airflow, Prometheus & Grafana.',
+    architecturePoints: [
+      'Continuous feature & prediction drift detection via Evidently AI wired to automated Airflow retraining DAGs.',
+      'Experiment lineage, model registry promotion gates, and reproducible artifact versioning in MLflow.',
+      'Real-time inference latency, throughput, and SLA dashboards exposed through Prometheus and Grafana.',
+    ],
+    stack: ['MLflow', 'Evidently AI', 'Airflow', 'Prometheus', 'Grafana', 'Docker'],
+  },
+  {
+    id: 'autonomous-perception',
+    eyebrow: '02 / ROBOTICS / AUTONOMY',
+    title: 'Autonomous Perception.',
+    summary:
+      'Real-time perception, path planning, and spatial intelligence for robotics systems.',
+    architecturePoints: [
+      'Multi-object detection and temporal identity tracking combining YOLOv8 and DeepSORT on live visual streams.',
+      'Spatial occupancy representation fused with time-bounded kinematic trajectory planning for obstacle avoidance.',
+      'Edge-optimized ONNX Runtime inference pipeline designed for low-latency onboard robotic compute.',
+    ],
+    stack: ['OpenCV', 'YOLOv8', 'DeepSORT', 'PyTorch', 'ONNX Runtime', 'C++ / Python'],
+  },
+  {
+    id: 'riftmart',
+    eyebrow: '03 / AGENTIC AI / COMMERCE',
+    title: 'RiftMart.',
+    summary:
+      'AI-native e-commerce platform built for autonomous shopping agents with FastAPI and AgentOS terminal.',
+    architecturePoints: [
+      'Originated at Rift Hackathon (2026) pairing a distinctive retro Y2K storefront with a custom AI payment workflow.',
+      'Evolving into an agent-native commerce layer exposing structured catalog discovery and autonomous checkout APIs via FastAPI.',
+      'Interactive AgentOS terminal interface for verifiable autonomous intent execution and transaction handoffs.',
+    ],
+    stack: ['FastAPI', 'AgentOS Terminal', 'AI Payment Workflow', 'React', 'Retro Y2K UI'],
+    githubUrl: 'https://github.com/shashwat230710/Rift-Mart',
+  },
+];
+
+/**
+ * Section 04 / The Toolkit — 3x2 Frameless Hairline Grid
+ */
+export const TOOLKIT_ITEMS: ToolkitRowItem[] = [
+  {
+    id: 'frontend',
+    category: 'Frontend',
+    description: 'React, Vite, Tailwind CSS, responsive interfaces and interactive dashboards.',
+    skills: ['React.js', 'Vite', 'Tailwind CSS', 'TypeScript', 'JavaScript'],
+  },
+  {
+    id: 'backend',
+    category: 'Backend',
+    description: 'FastAPI, Flask, REST APIs, Python & C++ algorithmic problem-solving.',
+    skills: ['FastAPI', 'Flask', 'REST APIs', 'Python', 'C++', 'Node.js'],
+  },
+  {
+    id: 'databases',
+    category: 'Databases',
+    description: 'MySQL, SQLite, FAISS & ChromaDB vector stores.',
+    skills: ['MySQL', 'SQLite', 'MongoDB', 'Firebase', 'FAISS', 'ChromaDB'],
+  },
+  {
+    id: 'ai-ml',
+    category: 'AI & machine learning',
+    description: 'PyTorch, Scikit-Learn, OpenCV, YOLOv8, DeepSORT, time-series forecasting.',
+    skills: ['PyTorch', 'TensorFlow', 'Scikit-learn', 'OpenCV', 'YOLOv8', 'DoubleML'],
+  },
+  {
+    id: 'genai',
+    category: 'Generative & agentic AI',
+    description: 'LangChain, LangGraph, RAG pipelines, prompt & agent orchestration.',
+    skills: ['LangChain', 'LangGraph', 'Hugging Face', 'RAG', 'LLMs', 'Vector Search'],
+  },
+  {
+    id: 'tools-infra',
+    category: 'Tools & infrastructure',
+    description: 'Docker, Git/GitHub Actions, MLflow, Airflow, Prometheus, Grafana.',
+    skills: ['Docker', 'Git', 'GitHub Actions', 'MLflow', 'Airflow', 'Prometheus'],
+  },
+];
+
+/**
+ * Beyond the Classroom — Hairline-divided Achievements & Internships
+ */
+export const CLASSROOM_ACHIEVEMENTS: ClassroomAchievementItem[] = [
+  {
+    id: 'sih',
+    title: 'Smart India Hackathon',
+    subtitle: 'Applied AI problem-statement engineering, rapid architectural prototyping, and national-level team pitch execution.',
+    year: 'SIH',
+    category: 'Hackathon',
+  },
+  {
+    id: 'infotact-intern',
+    title: 'Infotact Solutions — Data Science & ML Intern',
+    subtitle: 'Engineered TerraSpectra multi-spectral crop disease forecasting and EconoCausal DoubleML dynamic pricing pipelines (Oct 2026 – Present · Remote).',
+    year: '2026',
+    category: 'Internship',
+    url: 'https://infotact.in/',
+  },
+  {
+    id: 'inamigos-intern',
+    title: 'InAmigos Foundation — Artificial Intelligence Intern',
+    subtitle: 'Evaluated 5+ GenAI platforms (ChatGPT, Perplexity, Gamma, Kling AI, Canva AI), standardized workflows, and proposed applied AI solutions (Aug – Sep 2026).',
+    year: '2026',
+    category: 'Internship',
+    url: 'https://drive.google.com/file/d/1ITza0dbRCQq23ZlTjuEaw_jsAyXTCgwC/view?usp=drive_link',
+  },
+  {
+    id: 'rift-2026',
+    title: 'RIFT Hackathon 2026',
+    subtitle: 'Shipped RiftMart — a retro Y2K storefront paired with a custom AI payment workflow under hackathon constraints.',
+    year: '2026',
+    category: 'Hackathon',
+    url: 'https://github.com/shashwat230710/Rift-Mart',
+  },
+  {
+    id: 'nptel-genai',
+    title: 'NPTEL — Programming in Gen AI (2025)',
+    subtitle: 'Verified certification paired with 500+ LeetCode DSA problems solved, HackerRank 5-Star badges (C++, Python, Problem Solving), and Krish Naik DS/ML/DL/GenAI credentials.',
+    year: '2025',
+    category: 'Certification',
+    url: 'https://drive.google.com/file/d/10GMe1yWtKO5A500x5n2eR_zvSo1lgCES/view?usp=sharing',
+  },
+];
+
+/**
+ * Resume Projects array preserved for grounded utilities & unit tests
+ */
 export const PROJECTS: ProjectItem[] = [
   {
     id: 'beacon-ai',
+    index: '00',
     title: 'Beacon-AI',
     subtitle: '5-Modality Misinformation & Media Forensics Engine',
     category: 'ai-ml',
@@ -199,15 +456,8 @@ export const PROJECTS: ProjectItem[] = [
       { value: '100%', label: 'Provenance & URL Sep.' },
       { value: '0.0%', label: 'RSS False-Fake Rate' },
     ],
-    techStack: [
-      'TypeScript',
-      'TF-IDF Ensemble',
-      'ELA / PRNU / C2PA',
-      'Web Audio DSP',
-      'Gemini API',
-      'Levenshtein URL',
-      'RSS Pre-Scanner',
-    ],
+    techStack: ['TypeScript', 'TF-IDF Ensemble', 'ELA / PRNU / C2PA', 'Web Audio DSP', 'Gemini API'],
+    tagsLine: 'TYPESCRIPT · CV FORENSICS · GEMINI API',
     githubUrl: 'https://github.com/shashwat230710/beacon-ai',
     liveUrl: 'https://beacon-ai-phi.vercel.app/',
     visualType: 'beacon',
@@ -215,6 +465,7 @@ export const PROJECTS: ProjectItem[] = [
   },
   {
     id: 'argos',
+    index: '01',
     title: 'ARGOS',
     subtitle: 'Sea-Ice Forecaster, SAR Iceberg Detector & Polar Route Engine',
     category: 'systems',
@@ -224,8 +475,8 @@ export const PROJECTS: ProjectItem[] = [
       'Engineered an ONNX-accelerated polar maritime intelligence stack uniting a 5-member Attention U-Net + ConvGRU sea-ice forecaster, a Sentinel-1 SAR iceberg detector with CFAR tile-gating, and time-dependent Theta* + D* Lite CVaR ensemble routing.',
     highlights: [
       'Engineered a 5-member Attention U-Net + ConvGRU sea-ice forecaster (ONNX) achieving 3.54% 7-day MAE (+34.0% skill vs. climatology) and 90.3% conformal coverage across a 2021–2025 held-out test split.',
-      'Built a Sentinel-1 SAR iceberg detector (ResNet-34 U-Net + LightGBM) reaching 0.965 F1 (>1 km open water; 0.841 overall F1) and accelerated full-scene inference to 1.41 s (2.97× tile speedup, 71.3% latency reduction) via ONNX Runtime and CFAR tile-gating.',
-      'Implemented time-dependent Theta* + D* Lite ensemble routing (CVaR) achieving a 75% win rate, -13.4 h mean voyage time, 0 iceberg exposures across 100 hindcast departures, and 14 ms (5.5× faster) mid-day replans; load-tested at p95 284 ms (0.0% errors).',
+      'Built a Sentinel-1 SAR iceberg detector (ResNet-34 U-Net + LightGBM) reaching 0.965 F1 (>1 km open water; 0.841 overall F1) and accelerated full-scene inference to 1.41 s (2.97× tile speedup, 71.3% latency reduction).',
+      'Implemented time-dependent Theta* + D* Lite ensemble routing (CVaR) achieving a 75% win rate, -13.4 h mean voyage time, 0 iceberg exposures across 100 hindcast departures, and 14 ms mid-day replans.',
     ],
     metrics: [
       { value: '3.54%', label: '7-Day Sea-Ice MAE' },
@@ -233,15 +484,8 @@ export const PROJECTS: ProjectItem[] = [
       { value: '75%', label: 'Win Rate (-13.4 h)' },
       { value: '14 ms', label: 'Mid-Day Replan' },
     ],
-    techStack: [
-      'PyTorch',
-      'ONNX Runtime',
-      'Attention U-Net',
-      'ConvGRU',
-      'ResNet-34 + LightGBM',
-      'Theta* / D* Lite',
-      'REST API',
-    ],
+    techStack: ['PyTorch', 'ONNX Runtime', 'Attention U-Net', 'ConvGRU', 'Theta* / D* Lite'],
+    tagsLine: 'PYTHON · A* ROUTING · FULL-STACK',
     githubUrl: 'https://github.com/shashwat230710/ARGOS',
     liveUrl: 'https://argos-polar.vercel.app/',
     visualType: 'argos',
@@ -249,6 +493,7 @@ export const PROJECTS: ProjectItem[] = [
   },
   {
     id: 'rift-mart',
+    index: '03',
     title: 'Rift-Mart',
     subtitle: 'Rift Hackathon 2026 — Retro Y2K AI Payment Workflow',
     category: 'hackathon',
@@ -266,6 +511,7 @@ export const PROJECTS: ProjectItem[] = [
       { value: 'AI', label: 'Custom Payment Flow' },
     ],
     techStack: ['Retro Y2K UI', 'AI Payment Workflow', 'Full-Stack Web', 'GitHub'],
+    tagsLine: 'FASTAPI · AGENTOS · Y2K UI',
     githubUrl: 'https://github.com/shashwat230710/Rift-Mart',
     visualType: 'rift',
     featuredSpan: 'full',
@@ -350,7 +596,7 @@ export const SKILL_GROUPS: SkillGroup[] = [
 ];
 
 export const EDUCATION: EducationItem = {
-  degree: 'B.Tech. Computer Science & Engineering',
+  degree: 'B.Tech. Computer Science & Engineering (AI & ML)',
   institution: 'A. C. Patil College of Engineering, University of Mumbai',
   institutionUrl: 'https://mu.ac.in/',
   graduationYear: '2027',
@@ -415,11 +661,11 @@ export const ABOUT_TABS: AboutTabItem[] = [
     number: '01',
     label: 'Journey',
     title: 'From Computer Science fundamentals to applied ML engineering.',
-    body: 'Pursuing B.Tech. in Computer Science & Engineering at A. C. Patil College of Engineering, University of Mumbai (Class of 2027, CGPA 7.4 / 10). Currently a Data Science & ML Intern at Infotact Solutions building causal pricing and crop-forecasting pipelines after completing an AI Internship at InAmigos Foundation.',
+    body: 'Pursuing B.Tech. in Computer Science & Engineering at A. C. Patil College of Engineering, University of Mumbai (2023–2027, CGPA 7.4 / 10). Currently a Data Science & ML Intern at Infotact Solutions after completing an AI Internship at InAmigos Foundation.',
     points: [
       'Data Science & ML Intern at Infotact Solutions (Oct 2026 – Present): DoubleML dynamic pricing & TerraSpectra multi-spectral forecasting',
       'AI Intern at InAmigos Foundation (Aug – Sep 2026): Standardized 5+ GenAI workflows & proposed applied AI solutions',
-      'B.Tech. CSE at A. C. Patil College of Engineering, University of Mumbai · Class of 2027 (7.4 / 10 CGPA)',
+      'B.Tech. CSE (AI & ML) at A. C. Patil College of Engineering, Mumbai University · 2023–2027 (7.4 / 10 CGPA)',
     ],
   },
   {
@@ -427,7 +673,7 @@ export const ABOUT_TABS: AboutTabItem[] = [
     number: '02',
     label: 'Benchmarked Systems',
     title: 'Sub-millisecond forensics & ONNX-accelerated geospatial ML.',
-    body: 'I engineer end-to-end AI systems backed by hard benchmarks—from 5-modality media forensics and live RSS newsroom verification in Beacon-AI to ONNX sea-ice forecasting, Sentinel-1 SAR iceberg detection, and CVaR polar routing in ARGOS.',
+    body: 'I engineer end-to-end AI systems backed by hard benchmarks—from 5-modality media forensics (Beacon-AI) and ChromaDB RAG pipelines to ONNX sea-ice forecasting, Sentinel-1 SAR iceberg detection, and 4D spatiotemporal routing (ARGOS).',
     points: [
       'Beacon-AI: 93.4% multi-domain accuracy at 0.73 ms latency, 100% image provenance & URL separation, 0.0% RSS false-Fake rate',
       'ARGOS: 3.54% 7-day sea-ice MAE (+34.0% vs. climatology), 0.965 SAR iceberg F1 in 1.41 s (2.97× speedup)',

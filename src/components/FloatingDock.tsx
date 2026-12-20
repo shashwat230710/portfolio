@@ -44,7 +44,8 @@ export function FloatingDock({ visible, activeSection, onOpenMenu }: FloatingDoc
                 const isActive =
                   activeSection === link.id ||
                   (link.id === 'work' &&
-                    (activeSection === 'expertise' || activeSection === 'experience'));
+                    (activeSection === 'context' || activeSection === 'lab')) ||
+                  (link.id === 'about' && activeSection === 'achievements');
                 return (
                   <a
                     key={link.id}

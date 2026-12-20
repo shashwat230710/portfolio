@@ -164,7 +164,7 @@ export const Hero = memo(function Hero({ onOpenMenu, onOpenResume }: HeroProps) 
           {/* Centerpiece Stage: Giant SHASHWAT Display Text + Breathing Amber Rim Glow + Floating Foreground Portrait */}
           <div className="relative my-4 flex flex-1 flex-col items-center justify-center py-4 sm:my-2">
             {/* Top-right monospace tagline */}
-            <p className="relative z-30 mb-3 self-end text-right font-mono text-[10px] tracking-[0.18em] text-[#A1A1AA] uppercase sm:absolute sm:top-2 sm:right-0 sm:mb-0 sm:max-w-[230px] sm:text-[11px]">
+            <p className="relative z-30 mb-3 self-end text-right font-mono text-[10px] tracking-[0.18em] text-[#A1A1AA] uppercase sm:absolute sm:top-4 sm:right-0 sm:mb-0 sm:max-w-[230px] sm:text-[11px]">
               {PERSONAL_INFO.tagline}
             </p>
 
@@ -289,15 +289,14 @@ export const Hero = memo(function Hero({ onOpenMenu, onOpenResume }: HeroProps) 
               {PERSONAL_INFO.motto}
             </p>
             <h1 className="text-[1.65rem] font-bold leading-[1.2] tracking-[-0.03em] text-[#111114] sm:text-[1.85rem]">
-              Hi, I&apos;m {PERSONAL_INFO.name}.{' '}
+              Hi, I&apos;m {PERSONAL_INFO.firstName}.{' '}
               <span className="font-medium text-[#52525B]">
                 {PERSONAL_INFO.introHeadline}
               </span>
             </h1>
-            <div className="space-y-0.5 text-sm leading-relaxed text-[#52525B]">
-              <p>{PERSONAL_INFO.introSubtextLineOne}</p>
-              <p>{PERSONAL_INFO.introSubtextLineTwo}</p>
-            </div>
+            <p className="text-sm leading-relaxed text-[#52525B]">
+              {PERSONAL_INFO.introSubtextLineOne}
+            </p>
           </div>
 
           {/* Embedded Light-Gray Resume Card (#E8E8EC, rounded-2xl) */}
@@ -319,9 +318,10 @@ export const Hero = memo(function Hero({ onOpenMenu, onOpenResume }: HeroProps) 
               <p className="text-lg font-bold tracking-tight text-[#111114]">
                 {PERSONAL_INFO.name}
               </p>
-              <p className="mt-0.5 text-xs font-medium text-[#52525B]">
-                {PERSONAL_INFO.roleLineOne} · {PERSONAL_INFO.roleLineTwo}
-              </p>
+              <div className="mt-1 space-y-0.5 text-xs font-medium text-[#52525B]">
+                <p>{PERSONAL_INFO.roleLineOne}</p>
+                <p>{PERSONAL_INFO.roleLineTwo}</p>
+              </div>
             </div>
 
             <div className="mt-5">
